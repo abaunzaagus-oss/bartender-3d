@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Bartender 3D</title>
+<meta name="claude:search" content="Juego de bartender en 3D: elegís un vaso, servís ingredientes desde las botellas del estante, batís, revolvés o licuás y el juego te dice qué bebida armaste. Más de 220 recetas con y sin alcohol, modo pedidos con clientes VIP y happy hour, trago del día, tienda para decorar el bar, radio con música, inventos propios, bebidas secretas y 59 trofeos hasta el platino. Parecido a los juegos de mezclar cócteles o de mixología.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c1f1a;--pan:rgba(9,24,20,.92);--card:#132f28;--ink:#f6f1e7;--mut:#a9bcb3;--acc:#ff3b5c;--gold:#f2c14e;--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+h1,h2,h3,.f{font-family:Fredoka,Nunito,sans-serif;font-weight:600;margin:0;line-height:1.1}
+svg{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#load{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#1d4a3e,#0c1f1a 70%);text-align:center;padding:24px}
+#load h1{font-size:44px;font-weight:700}#load h1 span{color:var(--acc)}
+#load p{color:var(--mut);margin:10px 0 18px}
+#load .bar{width:220px;height:8px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden;margin:auto}
+#load .bar i{display:block;height:100%;width:30%;background:var(--gold);border-radius:9px;animation:ld 1.2s ease-in-out infinite alternate}
+@keyframes ld{to{width:95%}}
+#stage{position:fixed;inset:0}#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+</style>
+<div id="load"><div><h1 class="f">Bartender <span>3D</span></h1><p id="loadMsg">Lustrando las copas…</p><div class="bar"><i></i></div></div></div>
+<div id="stage"></div>
+
+<style>
+#top{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:linear-gradient(rgba(6,16,13,.85),rgba(6,16,13,0))}
+.brand{display:flex;align-items:center;gap:8px;flex:1}
+.brand b{font-size:20px;white-space:nowrap}.brand b span{color:var(--acc)}
+.coin{display:flex;align-items:center;gap:4px;min-height:34px;font:600 15px Fredoka,sans-serif;background:rgba(242,193,78,.16);color:var(--gold);border-radius:20px;padding:4px 10px;white-space:nowrap}
+.tb{display:flex;gap:6px}
+.tb button{display:flex;align-items:center;gap:4px;height:40px;min-width:40px;padding:0 10px;border-radius:12px;background:rgba(255,255,255,.1);font:600 14px Fredoka,sans-serif}
+.tb svg{width:20px;height:20px}
+.seg{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 58px);z-index:5;display:flex;background:rgba(6,16,13,.75);border-radius:22px;padding:3px;border:1px solid var(--line)}
+.seg button{height:36px;padding:0 13px;border-radius:18px;font:600 15px Fredoka,sans-serif;color:var(--mut)}
+.seg button.on{background:var(--acc);color:#fff}
+@media(max-width:420px){.brand b{font-size:17px}.tb button{padding:0 8px}}
+</style>
+<header id="top">
+  <div class="brand"><b class="f">Bartender <span>3D</span></b><button class="coin" id="coins" aria-label="Tienda">$0</button></div>
+  <div class="tb">
+    <button id="bBook" aria-label="Recetario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 7h6"/></svg><span id="bookN">0</span></button>
+    <button id="bTro" aria-label="Trofeos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6"/></svg><span id="troN">0</span></button>
+    <button id="bSnd" aria-label="Sonido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="sndW" d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg></button>
+  </div>
+</header>
+<div class="seg" role="tablist"><button id="mLibre" class="on" role="tab">Libre</button><button id="mPed" role="tab">Pedidos</button><button id="mCar" role="tab">Carrera</button></div>
+
+<style>
+#mix{position:fixed;left:10px;top:calc(env(safe-area-inset-top) + 104px);z-index:4;max-width:min(46vw,230px);background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:8px 10px;font-size:13px}
+#mix h3{font-size:15px;margin-bottom:3px}
+#mix .m{color:var(--gold);font-weight:800}
+#mix ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:2px}
+#mix li{display:flex;align-items:center;gap:6px}#mix li i{width:10px;height:10px;border-radius:50%;flex:none;border:1px solid rgba(255,255,255,.3)}
+#mix .e{color:var(--mut)}
+#order{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 104px);z-index:4;width:min(48vw,250px);background:#fff8ec;color:#2a1a10;border-radius:16px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.35);display:none}
+#order::after{display:none;content:"";position:absolute;left:-8px;top:24px;border:8px solid transparent;border-right-color:#fff8ec;border-left:0}
+#order small{color:#7a6152;font-weight:700}
+#order h3{font-size:19px;margin:2px 0 6px;color:#b0122e}
+#order .tm{height:7px;border-radius:7px;background:#ead9c4;overflow:hidden}#order .tm i{display:block;height:100%;background:#2fa36b;width:100%}
+#order .row{display:flex;justify-content:space-between;align-items:center;margin-top:7px;font-size:13px;font-weight:800}
+#order button{background:#2a1a10;color:#fff8ec;border-radius:10px;padding:6px 10px;font:600 13px Fredoka,sans-serif;min-height:34px}
+#order .rec{font-size:13px;margin-top:6px;color:#4a3324}
+</style>
+<div id="mix"></div>
+<div id="order"></div>
+<style>
+.coin svg{width:15px;height:15px}
+#daily{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 104px);z-index:4;width:min(46vw,230px);background:var(--pan);border:1px solid var(--gold);border-radius:14px;padding:8px 10px;font-size:13px;display:none}
+#daily small{color:var(--gold);font-weight:800}
+#daily h3{font-size:17px;margin:2px 0 3px}
+#daily p{margin:3px 0}
+#daily button{margin-top:4px;background:rgba(242,193,78,.2);color:var(--gold);border-radius:10px;padding:6px 10px;font:600 13px Fredoka,sans-serif;min-height:34px}
+.otag{display:inline-block;margin:0 4px 4px 0;font:600 12px Fredoka,sans-serif;border-radius:7px;padding:2px 8px;background:#2a1a10;color:#fff8ec}
+.otag.vip{background:#b8860b}.otag.hh{background:#d6336c}
+input{-webkit-user-select:text;user-select:text}
+.invf{display:flex;gap:6px;margin-top:10px}
+.invf input{flex:1;height:46px;border-radius:12px;border:1px solid #d8c3a8;padding:0 10px;font:16px Nunito,sans-serif;background:#fff;color:#2a1a10}
+.invf button{height:46px;padding:0 14px;border-radius:12px;background:#5b2a86;color:#fff;font:600 15px Fredoka,sans-serif}
+#shopList{overflow:auto}
+.sl{font-size:17px;margin:12px 0 6px}
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
+.si{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:left;min-height:58px;display:flex;flex-direction:column;gap:2px}
+.si b{font-weight:800;font-size:14px}.si span{font:600 13px Fredoka,sans-serif;color:var(--gold)}
+.si.on{border-color:var(--gold);background:rgba(242,193,78,.12)}
+</style>
+<div id="daily"></div>
+<style>
+#order .say{margin:2px 0 4px;font-style:italic;font-size:13px;color:#4a3324}
+.res .say2{background:#efe2f7;border-radius:12px;padding:8px 10px;font-style:italic}
+#carHud{position:fixed;left:10px;bottom:220px;z-index:4;background:var(--pan);border:1px solid var(--acc);border-radius:12px;padding:6px 10px;font-size:13px;display:none;max-width:calc(100% - 100px)}
+#carHud b{font-family:Fredoka,sans-serif;font-weight:600}
+#flairBtn{position:fixed;right:12px;bottom:220px;z-index:4;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe08a,#e8a317);color:#3a2203;font:700 14px Fredoka,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+#flairBtn svg{width:24px;height:24px}
+#flairOv{position:fixed;inset:0;z-index:15;display:none;flex-direction:column;align-items:center;justify-content:center;touch-action:none;cursor:pointer}
+#flairOv svg{width:min(70vw,280px);height:min(70vw,280px)}
+#fTxt{font:700 34px Fredoka,sans-serif;color:#fff;text-shadow:0 3px 10px rgba(0,0,0,.7);min-height:44px}
+#fHint{font-weight:800;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.8);text-align:center;padding:0 24px;max-width:420px}
+#ovCar{align-items:center;padding:16px}
+#lvlList{overflow:auto}
+.lv{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+.lv .n{font:600 20px Fredoka,sans-serif;width:42px;height:42px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;flex:none}
+.lv.lk{opacity:.5}.lv.lk .n{background:#555}
+.lv div{flex:1}.lv b{font:600 17px Fredoka,sans-serif;display:block}.lv p{margin:2px 0 0;font-size:13px;color:var(--mut)}
+</style>
+<div id="carHud"></div>
+<button id="flairBtn" aria-label="Flair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 21h6l1-9H8zM10 12l1-3h2l1 3M12 3v2M5 6l1.5 1.5M19 6l-1.5 1.5"/></svg>Flair</button>
+<div id="flairOv"><div id="fTxt"></div><svg viewBox="0 0 300 300"><circle cx="150" cy="150" r="36" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="6"/><circle id="fRing" cx="150" cy="150" r="140" fill="none" stroke="#f2c14e" stroke-width="8"/></svg><div id="fHint"></div></div>
+
+<style>
+#panel{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--pan);border-top:1px solid var(--line);padding:8px 0 calc(env(safe-area-inset-bottom) + 8px);backdrop-filter:blur(6px)}
+#acts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:0 8px;max-width:760px;margin:auto}
+#acts button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:56px;border-radius:14px;background:rgba(255,255,255,.08);font:600 13px Fredoka,sans-serif}
+#acts button svg{width:22px;height:22px}
+#acts button.on{background:rgba(242,193,78,.22);color:var(--gold)}
+#acts #aServe{background:var(--acc);color:#fff}
+#tabs,#chips{display:flex;gap:6px;overflow-x:auto;padding:8px 8px 0;scrollbar-width:none;max-width:760px;margin:auto}
+#tabs::-webkit-scrollbar,#chips::-webkit-scrollbar{display:none}
+#tabs button{flex:none;height:34px;padding:0 13px;border-radius:17px;font:600 14px Fredoka,sans-serif;color:var(--mut);background:rgba(255,255,255,.06)}
+#tabs button.on{color:#14261f;background:var(--ink)}
+.chip{flex:none;display:flex;align-items:center;gap:7px;height:44px;padding:0 12px 0 10px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-weight:800;font-size:14px;white-space:nowrap}
+.chip i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,.35);flex:none}
+.chip b{background:var(--gold);color:#2a1a10;border-radius:9px;padding:0 6px;font-size:12px}
+.chip.gold{border-color:var(--gold);color:var(--gold)}
+</style>
+<div id="panel">
+  <div id="acts">
+    <button id="aGlass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3h14l-7 9zM12 12v8M8 21h8"/></svg><span>Vaso</span></button>
+    <button id="aShake" data-m="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 9h8l-1 12H9zM9 9l1-3h4l1 3M11 3h2v3h-2z"/></svg><span>Batir</span></button>
+    <button id="aStir" data-m="r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 10h12l-2 11H8zM15 2l-4 14"/></svg><span>Revolver</span></button>
+    <button id="aBlend" data-m="l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 3h10l-1 12H8zM6 15h12v6H6zM10 7l4 4"/></svg><span>Licuar</span></button>
+    <button id="aEmpty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></svg><span>Vaciar</span></button>
+    <button id="aServe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg><span>Servir</span></button>
+  </div>
+  <div id="tabs"></div>
+  <div id="chips"></div>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;z-index:20;background:rgba(3,10,8,.6);display:none;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.sheet{width:100%;max-width:720px;max-height:88vh;display:flex;flex-direction:column;background:#10291f;border-radius:22px 22px 0 0;border:1px solid var(--line);padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sh{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.sh h2{font-size:26px;flex:1}
+.x{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.1);font-size:22px;line-height:44px;text-align:center}
+.prog{height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;margin:4px 0 10px}.prog i{display:block;height:100%;background:var(--gold)}
+.sub{color:var(--mut);font-size:14px}
+#glassGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px;overflow:auto}
+#glassGrid button{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800;font-size:13px;text-align:center;min-height:100px}
+#glassGrid button.on{border-color:var(--gold);color:var(--gold)}
+#glassGrid svg{width:46px;height:52px}
+</style>
+<div class="ov" id="ovGlass"><div class="sheet"><div class="sh"><h2>Elegí el vaso</h2><button class="x" data-close>×</button></div><p class="sub" style="margin:0 0 10px">Cada trago tiene su vaso. Acertarlo suma estrella.</p><div id="glassGrid"></div></div></div>
+
+<style>
+#fil{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+#fil button{flex:none;height:34px;padding:0 12px;border-radius:17px;background:rgba(255,255,255,.07);font:600 14px Fredoka,sans-serif;color:var(--mut)}
+#fil button.on{background:var(--ink);color:#14261f}
+#q{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:#0b1f18;color:var(--ink);padding:0 12px;font:16px Nunito,sans-serif;margin-bottom:8px}
+#list{overflow:auto;display:grid;gap:6px;padding-bottom:6px}
+.rc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:left;width:100%;display:block}
+.rc .t{display:flex;align-items:center;gap:10px}
+.rc .t svg{width:26px;height:30px;flex:none;color:var(--mut)}
+.rc .t b{flex:1;font-family:Fredoka,sans-serif;font-weight:600;font-size:16px}
+.rc .t em{font-style:normal;font-size:12px;color:var(--mut);white-space:nowrap}
+.rc.lk .t b{color:var(--mut)}
+.rc .dt{display:none;margin-top:8px;font-size:14px;color:#d9e4de}
+.rc.op .dt{display:block}
+.rc .ig{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.rc .ig span{background:rgba(255,255,255,.08);border-radius:8px;padding:2px 8px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:5px}
+.rc .ig i{width:9px;height:9px;border-radius:50%}
+.rc .rv{margin-top:8px;background:var(--gold);color:#2a1a10;border-radius:10px;padding:8px 12px;font:600 14px Fredoka,sans-serif;display:inline-block}
+.stars{display:flex;gap:1px;color:var(--gold)}.stars svg{width:15px;height:15px}.stars .off{color:rgba(255,255,255,.18)}
+.tag{font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;background:rgba(255,59,92,.18);color:#ff8ea2}
+.tag.na{background:rgba(80,200,140,.16);color:#8fe0b5}
+</style>
+<div class="ov" id="ovBook"><div class="sheet"><div class="sh"><h2>Recetario</h2><button class="x" data-close>×</button></div><div class="sub" id="bookSum"></div><div class="prog"><i id="bookBar"></i></div><div id="fil"></div><input id="q" type="search" placeholder="Buscar bebida o ingrediente" autocomplete="off"><div id="list"></div></div></div>
+
+<style>
+#troHead{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+#troHead div{background:var(--card);border-radius:12px;padding:8px;text-align:center;font:600 18px Fredoka,sans-serif}
+#troHead small{display:block;font:700 12px Nunito,sans-serif;color:var(--mut)}
+#troList{overflow:auto;display:grid;gap:6px}
+.tr{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.tr svg{width:34px;height:34px;flex:none}
+.tr div{flex:1}.tr b{font-family:Fredoka,sans-serif;font-weight:600;font-size:16px;display:block}
+.tr p{margin:0;font-size:13px;color:var(--mut)}
+.tr.lk{opacity:.55}.tr.lk svg{filter:grayscale(1)}
+.tr .pg{font:700 12px Nunito,sans-serif;color:var(--mut);white-space:nowrap}
+</style>
+<div class="ov" id="ovTro"><div class="sheet"><div class="sh"><h2>Trofeos</h2><button class="x" data-close>×</button></div><div class="sub" id="troSum"></div><div class="prog"><i id="troBar"></i></div><div id="troHead"></div><div id="troList"></div></div></div>
+
+<style>
+#ovRes{align-items:center;padding:16px}
+.res{width:100%;max-width:420px;background:#fff8ec;color:#2a1a10;border-radius:24px;padding:20px;text-align:center;animation:pop .3s cubic-bezier(.3,1.6,.6,1);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.res .bd{display:flex;gap:6px;justify-content:center;min-height:22px}
+.res .bd span{background:#b0122e;color:#fff;border-radius:8px;padding:2px 10px;font:600 13px Fredoka,sans-serif}
+.res .bd span.s{background:#5b2a86}
+.res h2{font-size:32px;margin:8px 0 6px;color:#b0122e}
+.res .stars{justify-content:center;color:#e8a317;margin:4px 0 8px}.res .stars svg{width:34px;height:34px}.res .stars .off{color:#e6d6c2}
+.res p{margin:6px 0;font-size:15px;color:#4a3324}
+.res .rcp{background:#f3e5d0;border-radius:14px;padding:10px;font-size:14px;font-weight:700;margin:10px 0;color:#3a2618}
+.res .tip{font:600 22px Fredoka,sans-serif;color:#1f8a55}
+.res .bt{display:flex;gap:8px;margin-top:12px}
+.res .bt button{flex:1;height:50px;border-radius:14px;background:#2a1a10;color:#fff8ec;font:600 17px Fredoka,sans-serif}
+.res .bt button.a{background:#b0122e}
+</style>
+<div class="ov" id="ovShop"><div class="sheet"><div class="sh"><h2>Tienda</h2><button class="x" data-close>×</button></div><div class="sub" id="shopSum"></div><div id="shopList"></div></div></div>
+<div class="ov" id="ovLvl"><div class="sheet"><div class="sh"><h2>Modo Carrera</h2><button class="x" data-close>×</button></div><p class="sub" style="margin:0 0 10px">Trabajá en bares cada vez más difíciles. Cumplí la meta de cada turno para desbloquear el siguiente.</p><div id="lvlList"></div></div></div>
+<div class="ov" id="ovCar"><div class="res" id="carRes"></div></div>
+<div class="ov" id="ovRes"><div class="res" id="res"></div></div>
+
+<style>
+#toasts{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 10px);z-index:40;display:grid;gap:8px;width:min(92vw,380px);pointer-events:none}
+.toast{display:flex;gap:10px;align-items:center;background:#0a1a15;border:1px solid var(--gold);border-radius:16px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:tin .35s ease-out}
+.toast svg{width:36px;height:36px;flex:none}
+.toast small{color:var(--gold);font-weight:800;font-size:12px;display:block}
+.toast b{font-family:Fredoka,sans-serif;font-weight:600;font-size:16px}
+.toast.msg{border-color:var(--line);justify-content:center;font-weight:800}
+@keyframes tin{from{transform:translateY(-20px);opacity:0}}
+#ovPlat{align-items:center;z-index:45;background:radial-gradient(circle,rgba(40,60,80,.85),rgba(3,8,10,.95))}
+#ovPlat .pl{text-align:center;padding:24px;animation:pop .6s cubic-bezier(.3,1.6,.6,1)}
+#ovPlat svg{width:180px;height:180px;margin:auto;animation:spin 4s linear infinite}
+@keyframes spin{50%{transform:rotateY(180deg)}100%{transform:rotateY(360deg)}}
+#ovPlat h2{font-size:44px;font-weight:700;color:#e8f2ff;margin-top:10px}
+#ovPlat p{color:#c4d3e0;max-width:320px;margin:10px auto 18px}
+#ovPlat button{height:50px;padding:0 26px;border-radius:14px;background:#e8f2ff;color:#14202c;font:600 18px Fredoka,sans-serif}
+</style>
+<div id="toasts"></div>
+<div class="ov" id="ovPlat"><div class="pl"><svg id="platCup" viewBox="0 0 64 64"></svg><h2>¡PLATINO!</h2><p>Conseguiste todos los trofeos. Sos oficialmente el Dios del Bar. La casa invita.</p><button data-close>Seguir sirviendo</button></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+if(typeof THREE==='undefined'){ $('#loadMsg').textContent='No se pudo cargar el motor 3D. Revisá tu conexión y recargá la página.'; throw new Error('no three'); }
+
+/* ================= DATOS ================= */
+const ICATS={d:'Destilados',l:'Licores',v:'Vinos y cervezas',j:'Jugos',g:'Gaseosas',p:'Despensa'};
+const ING_RAW=`vod|Vodka|#e6f0f5|d|1|spirit
+gin|Gin|#dcf2ea|d|1|spirit
+rnb|Ron blanco|#f2efe6|d|1|spirit
+rno|Ron oscuro|#7a3a12|d|1|round
+teq|Tequila|#f4e6b5|d|1|spirit
+mez|Mezcal|#e8d9a8|d|1|round
+bou|Bourbon|#b9651e|d|1|square
+sco|Whisky escocés|#c98a3a|d|1|square
+bra|Brandy|#9c4a1a|d|1|round
+pis|Pisco|#f1efe0|d|1|spirit
+cac|Cachaça|#efe8d2|d|1|spirit
+abs|Absenta|#7ec850|d|1|spirit
+fer|Fernet|#2a1a12|l|1|spirit
+cam|Campari|#d4152b|l|1|spirit
+ape|Aperol|#ff6a1a|l|1|round
+vro|Vermut rojo|#7a1420|l|1|wine
+vse|Vermut seco|#efe8c4|l|1|wine
+tri|Triple sec|#fbe3a8|l|1|round
+caf|Licor de café|#3a1f12|l|1|round
+cri|Crema irlandesa|#c9a27a|l|1|round
+ama|Amaretto|#b5651d|l|1|square
+dur|Licor de durazno|#ffad73|l|1|round
+men|Licor de menta|#2ecc71|l|1|spirit
+cur|Curaçao azul|#1e8fff|l|1|round
+coc|Licor de coco|#f3f1ea|l|1|round
+jag|Licor de hierbas|#3b2414|l|1|square
+cas|Licor de cassis|#5a0f38|l|1|round
+mar|Marrasquino|#f3f0e6|l|1|spirit
+mel|Licor de melón|#6fdc4a|l|1|round
+gal|Galliano|#f2d23c|l|1|spirit
+cha|Chartreuse|#86c232|l|1|round
+sam|Sambuca|#f5f5f5|l|1|spirit
+fra|Licor de frambuesa|#8c1c4a|l|1|round
+ele|Licor de saúco|#f6edc4|l|1|round
+lim|Limoncello|#f5e04a|l|1|spirit
+oro|Elixir dorado|#ffd34d|l|1|gold
+esp|Espumante|#f5e6a0|v|1|wine
+vti|Vino tinto|#6d0f1f|v|1|wine
+vbl|Vino blanco|#efe39a|v|1|wine
+cer|Cerveza|#f2b230|v|1|beer
+sid|Sidra|#f4d27a|v|1|beer
+sak|Sake|#f2f0e4|v|1|jar
+jna|Jugo de naranja|#ff9a1f|j|0|carton
+jli|Jugo de limón|#f5ec7e|j|0|carton
+jlm|Jugo de lima|#b9e36b|j|0|carton
+jan|Jugo de ananá|#ffdf5e|j|0|carton
+jar|Jugo de arándano|#c2183c|j|0|carton
+jto|Jugo de tomate|#d6331f|j|0|carton
+jpo|Jugo de pomelo|#ff8f7a|j|0|carton
+jma|Jugo de manzana|#e8cf72|j|0|carton
+pdu|Puré de durazno|#ffb98a|j|0|carton
+mcy|Maracuyá|#ffc533|j|0|carton
+fru|Puré de frutilla|#ff3d5a|j|0|carton
+col|Cola|#3b170c|g|0|can
+ton|Agua tónica|#eef6f2|g|0|can
+sod|Soda|#eef8fb|g|0|can
+gib|Ginger beer|#e8c87a|g|0|can
+gia|Ginger ale|#e9c46a|g|0|can
+lil|Lima-limón|#e1f5c0|g|0|can
+ene|Energizante|#e3ec3a|g|0|can
+gpo|Gaseosa de pomelo|#ffc4ae|g|0|can
+alm|Almíbar|#fff3d1|p|0|jar
+gra|Granadina|#c8102e|p|0|jar
+orc|Jarabe de almendras|#f2e6cf|p|0|jar
+mie|Miel|#f0a91a|p|0|jar
+cre|Crema|#fffaf0|p|0|jar
+lec|Leche|#fdfdf8|p|0|carton
+cco|Crema de coco|#faf6ec|p|0|jar
+esq|Espresso|#2b160b|p|0|jar
+te|Té|#b5651d|p|0|jar
+agu|Agua|#d9eeff|p|0|spirit
+ang|Amargo de angostura|#7a1c10|p|0|jar
+pic|Salsa picante|#b3200f|p|0|jar
+hmt|Hojas de menta|#2f9e44|p|0|jar
+azu|Azúcar|#ffffff|p|0|jar
+cla|Clara de huevo|#fff7d6|p|0|jar
+cho|Chocolate|#4a2412|p|0|jar
+can|Canela|#a0522d|p|0|jar
+hel|Helado de crema|#fff1d0|p|0|jar
+yer|Yerba mate|#6b8e23|p|0|jar`;
+const ING={},INGL=[];
+ING_RAW.split('\n').forEach(l=>{const [id,n,c,cat,a,sh]=l.split('|');const o={id,n,c,cat,alc:a==='1',sh};ING[id]=o;INGL.push(o)});
+
+const GL={
+ mt:{n:'Copa de cóctel',cap:9,o:[[0,0],[.14,0],[.14,.012],[.02,.03],[.016,.2],[.03,.22],[.2,.42]],i:[[.012,.226],[.186,.41]]},
+ co:{n:'Vaso corto',cap:10,o:[[0,0],[.15,0],[.16,.02],[.165,.3]],i:[[.14,.03],[.152,.29]]},
+ al:{n:'Vaso alto',cap:12,o:[[0,0],[.11,0],[.115,.02],[.12,.55]],i:[[.098,.03],[.108,.54]]},
+ vi:{n:'Copa de vino',cap:10,o:[[0,0],[.12,0],[.12,.01],[.015,.03],[.013,.2],[.08,.24],[.15,.34],[.13,.5]],i:[[.04,.216],[.1,.25],[.138,.34],[.12,.49]]},
+ fl:{n:'Copa flauta',cap:8,o:[[0,0],[.1,0],[.1,.01],[.012,.03],[.01,.2],[.05,.24],[.065,.56]],i:[[.02,.216],[.045,.25],[.057,.55]]},
+ sh:{n:'Vaso de shot',cap:3,o:[[0,0],[.065,0],[.068,.03],[.08,.17]],i:[[.05,.035],[.07,.165]]},
+ ta:{n:'Taza',cap:10,o:[[0,0],[.12,0],[.13,.02],[.13,.32]],i:[[.11,.03],[.118,.31]],mat:'cer',hd:1},
+ pi:{n:'Pinta',cap:12,o:[[0,0],[.105,0],[.11,.02],[.145,.56]],i:[[.095,.03],[.133,.55]]},
+ hu:{n:'Copa huracán',cap:14,o:[[0,0],[.1,0],[.1,.012],[.02,.03],[.02,.09],[.09,.13],[.12,.24],[.085,.36],[.12,.5],[.14,.62]],i:[[.03,.105],[.11,.24],[.075,.36],[.11,.5],[.128,.61]]},
+ cu:{n:'Taza de cobre',cap:10,o:[[0,0],[.12,0],[.13,.02],[.13,.33]],i:[[.11,.03],[.118,.32]],mat:'cop',hd:1},
+ ba:{n:'Copa balón',cap:12,o:[[0,0],[.11,0],[.11,.01],[.014,.03],[.012,.17],[.1,.2],[.19,.32],[.2,.4],[.16,.55]],i:[[.06,.19],[.17,.3],[.185,.4],[.148,.54]]}
+};
+const GORD=['co','al','mt','ba','vi','fl','hu','sh','pi','ta','cu'];
+const METH={d:'Directo',b:'Batido',r:'Revuelto',l:'Licuado'};
+const CATS={nav:'Navidad',cla:'Clásicos',tro:'Tropicales',lat:'Latinoamérica',bur:'Burbujas y vinos',cer:'Cervezas',sho:'Shots',cal:'Café y calientes',sin:'Sin alcohol',sec:'Secretos'};
+
+const R_RAW={
+cla:`Martini|mt|r|gin:5,vse:1|El rey de los cócteles: gin y vermut seco, revuelto con hielo.
+Vodka Martini|mt|r|vod:5,vse:1|La versión con vodka del rey de los cócteles.
+Manhattan|mt|r|bou:4,vro:2,ang:1|Whisky, vermut rojo y unas gotas de amargo. Nueva York en copa.
+Rob Roy|mt|r|sco:4,vro:2,ang:1|El primo escocés del Manhattan.
+Negroni|co|r|gin:1,cam:1,vro:1|Partes iguales de tres cosas. Amargo, rojo, italiano.
+Boulevardier|co|r|bou:1,cam:1,vro:1|Un Negroni que cambió el gin por whisky.
+Americano|co|d|cam:1,vro:1,sod:2|El abuelo del Negroni, alargado con soda.
+Old Fashioned|co|r|bou:4,azu:1,ang:1|Whisky, azúcar y amargo. Tan viejo como su nombre.
+Sazerac|co|r|bou:3,abs:1,azu:1,ang:1|Nueva Orleans: whisky con un perfume de absenta.
+Whiskey Sour|co|b|bou:4,jli:2,alm:1,cla:1|Whisky, limón, almíbar y clara batida: espumoso y ácido.
+Amaretto Sour|co|b|ama:4,jli:2,alm:1,cla:1|Dulce de almendras con limón y espuma.
+Gimlet|mt|b|gin:4,jlm:2,alm:1|Gin y lima, como tomaban los marineros británicos.
+Tom Collins|al|b|gin:2,jli:1,alm:1,sod:4|Limonada con gin y burbujas, en vaso alto.
+Silver Fizz|al|b|gin:2,jli:1,alm:1,cla:1,sod:3|Como un Collins, pero con espuma de clara.
+Ramos Gin Fizz|al|b|gin:2,jli:1,alm:1,cre:1,cla:1,sod:2|Nubes de crema y clara. Dicen que se batía doce minutos.
+French 75|fl|b|gin:2,jli:1,alm:1,esp:4|Gin, limón y espumante: lleva el nombre de un cañón francés.
+Sidecar|mt|b|bra:4,tri:2,jli:2|Coñac, licor de naranja y limón. París, años veinte.
+Brandy Alexander|mt|b|bra:2,cho:1,cre:1|Postre en copa: coñac, chocolate y crema.
+Grasshopper|mt|b|men:1,cho:1,cre:1|Verde, mentolado y cremoso, como un saltamontes.
+Aviation|mt|b|gin:4,mar:1,jli:2|Gin, marrasquino y limón: un cielo en copa.
+Last Word|mt|b|gin:1,cha:1,mar:1,jlm:1|Cuatro partes iguales, una de ellas herbal y verde.
+Bee's Knees|mt|b|gin:4,jli:2,mie:2|Gin, limón y miel. De la época de la prohibición.
+Corpse Reviver #2|mt|b|gin:1,tri:1,vbl:1,jli:1|Un 'resucitador' de partes iguales.
+Vesper|mt|b|gin:3,vod:1,vbl:1|Gin, vodka y vino aromatizado. Lo pidió un espía famoso.
+Clover Club|mt|b|gin:3,fra:1,jli:1,cla:1|Rosado, frutal y espumoso.
+Bramble|co|b|gin:3,jli:2,alm:1,fra:1|Gin, limón y moras sobre hielo picado.
+Southside|mt|b|gin:4,jli:2,alm:1,hmt:1|Un Gimlet con menta, favorito de los gánsteres.
+Mint Julep|co|d|bou:4,alm:1,hmt:1|Bourbon con menta y mucho hielo: el trago del Derby de Kentucky.
+Godfather|co|r|sco:3,ama:1|Whisky escocés con amaretto. Una oferta que no podés rechazar.
+Godmother|co|r|vod:3,ama:1|La versión con vodka del Godfather.
+French Connection|ba|d|bra:3,ama:1|Coñac y amaretto, servido en copa balón.
+Black Russian|co|d|vod:2,caf:1|Vodka y licor de café, oscuro como la noche.
+White Russian|co|d|vod:2,caf:1,cre:1|Un Black Russian con crema por encima.
+Mudslide|co|b|vod:1,caf:1,cri:1,cre:1|Café, crema y licor irlandés: un alud dulce.
+Espresso Martini|mt|b|vod:2,caf:1,esq:2|Vodka con café recién hecho: despierta y pega.
+Cosmopolitan|mt|b|vod:3,tri:1,jar:2,jlm:1|Rosado y elegante, famoso por una serie de Nueva York.
+Lemon Drop|mt|b|vod:4,tri:1,jli:2,alm:1|Caramelo de limón con vodka.
+Appletini|mt|b|vod:3,jma:2,jli:1|Martini de manzana verde.
+Moscow Mule|cu|d|vod:2,gib:4,jlm:1|Vodka, ginger beer y lima, en taza de cobre.
+Long Island Iced Tea|al|b|vod:1,gin:1,rnb:1,teq:1,tri:1,jli:1,col:2|Parece té helado. No lo es: lleva cinco bebidas fuertes.
+Bloody Mary|al|r|vod:2,jto:5,jli:1,pic:1|Tomate, vodka, limón y picante. Desayuno de campeones.
+Destornillador|al|d|vod:1,jna:3|Vodka con jugo de naranja. Simple y efectivo.
+Vodka Tonic|al|d|vod:1,ton:3|Vodka con agua tónica.
+Gin Tonic|ba|d|gin:1,ton:3|Gin y tónica en copa balón. Un clásico eterno.
+Gin Tonic de frutos rojos|ba|d|gin:1,ton:3,fra:1|Gin tonic rosado con licor de frambuesa.
+Gin Tonic de saúco|ba|d|gin:1,ton:3,ele:1|Gin tonic perfumado con flor de saúco.
+Gin con pomelo|ba|d|gin:1,gpo:3|Gin con gaseosa de pomelo, el preferido del verano.
+Harvey Wallbanger|al|d|vod:2,jna:4,gal:1|Un destornillador con un toque de licor de vainilla.
+Kir|vi|d|vbl:5,cas:1|Vino blanco con licor de cassis, de Borgoña.
+Vermut con soda|co|d|vro:2,sod:2|El aperitivo de bodegón, con sifón.
+Garibaldi|al|d|cam:1,jna:3|Campari con naranja. Italia unida en un vaso.
+Greyhound|al|d|vod:1,jpo:3|Vodka con jugo de pomelo.
+Cape Codder|al|d|vod:1,jar:3|Vodka con arándano.
+Sea Breeze|al|d|vod:2,jar:3,jpo:1|Brisa marina: vodka, arándano y pomelo.
+Bay Breeze|al|d|vod:2,jar:3,jan:1|Como la Sea Breeze, pero con ananá.
+Madras|al|d|vod:2,jar:2,jna:2|Vodka, arándano y naranja en partes iguales.
+Whisky con Coca|al|d|bou:1,col:3|Bourbon con cola. Bien rockero.
+Whisky Ginger|al|d|bou:1,gia:3|Bourbon con ginger ale.
+Highball japonés|al|d|sco:1,sod:3|Whisky con soda bien fría, al estilo Tokio.
+Horse's Neck|al|d|bra:1,gia:3|Brandy con ginger ale y una espiral de cáscara.
+Lynchburg Lemonade|al|b|bou:2,tri:1,jli:1,lil:4|Limonada de Tennessee con whisky.
+Whisky en las rocas|co|d|sco:1|Whisky escocés solo, con hielo.
+El Presidente|mt|r|rnb:3,vse:1,tri:1,gra:1|Ron revuelto con vermut: elegancia habanera.
+Ritual de absenta|co|d|abs:1,agu:3,azu:1|El hada verde: absenta, agua helada y un terrón de azúcar.
+Saketini|mt|r|gin:3,sak:2|Un martini japonés con sake.
+Sake|co|d|sak:1|Sake de arroz, servido solo.
+Tequila Tonic|al|d|teq:1,ton:3|Tequila con agua tónica, simple y fresco.
+Campari Tonic|al|d|cam:1,ton:3|Campari con tónica: amargo al cuadrado.
+Aperol Sour|co|b|ape:3,jli:2,alm:1,cla:1|Aperitivo naranja con limón y espuma de clara.
+Gin Mule|cu|d|gin:2,gib:4,jlm:1|La Mule con gin, en taza de cobre.
+Kentucky Mule|cu|d|bou:2,gib:4,jlm:1|La Mule con bourbon, bien sureña.`,
+tro:`Mojito|al|d|rnb:3,jlm:2,alm:1,hmt:1,sod:3|Ron, lima, menta y soda. La Habana en un vaso.
+Daiquiri|mt|b|rnb:4,jlm:2,alm:1|Ron, lima y azúcar. Simple y perfecto.
+Daiquiri frozen|mt|l|rnb:4,jlm:2,alm:1|El Daiquiri, pero licuado con hielo.
+Daiquiri de frutilla|mt|l|rnb:4,jlm:2,alm:1,fru:2|Rosado, helado y frutal.
+Hemingway Daiquiri|mt|b|rnb:4,mar:1,jpo:2,jlm:1|El Daiquiri sin azúcar que tomaba el escritor.
+Bacardi Cocktail|mt|b|rnb:4,jlm:2,gra:1|Un Daiquiri rosado con granadina.
+Mary Pickford|mt|b|rnb:2,jan:2,gra:1,mar:1|Ron y ananá, por una estrella del cine mudo.
+Piña Colada|hu|l|rnb:2,cco:2,jan:4|Ron, coco y ananá licuados. Puerto Rico.
+Chi Chi|hu|l|vod:2,cco:2,jan:4|Una Piña Colada con vodka.
+Blue Hawaiian|hu|l|rnb:2,cur:1,jan:3,cco:1|Azul eléctrico y tropical.
+Malibú con ananá|al|d|coc:1,jan:3|Licor de coco con ananá: playa instantánea.
+Mai Tai|co|b|rnb:2,rno:2,tri:1,orc:1,jlm:2|'Maita'i' significa 'lo mejor' en tahitiano.
+Zombie|hu|b|rnb:2,rno:2,jlm:1,jan:2,gra:1|Tanto ron que te deja como un zombi.
+Hurricane|hu|b|rnb:2,rno:2,mcy:2,jna:1,jlm:1,gra:1|Ron y maracuyá, nacido en Nueva Orleans.
+Painkiller|hu|b|rno:3,jan:4,jna:1,cco:1|Ron oscuro, ananá, naranja y coco.
+Planter's Punch|al|b|rno:3,jna:2,jan:2,gra:1|El ponche de los plantadores jamaiquinos.
+Jungle Bird|co|b|rno:3,cam:1,jan:3,jlm:1,alm:1|Ron, Campari y ananá: tiki amargo.
+Singapore Sling|hu|b|gin:3,mar:1,tri:1,jan:4,jlm:1,gra:1|Rosado y frutal, del hotel Raffles.
+Dark 'n' Stormy|al|d|rno:2,gib:4|Ron oscuro y ginger beer: tormenta en Bermudas.
+Cuba Libre|al|d|rnb:2,col:4,jlm:1|Ron, cola y lima.
+Ron con Cola|al|d|rnb:1,col:3|Ron y cola, sin vueltas.
+Blue Lagoon|al|d|vod:2,cur:1,lil:4|Una laguna azul con burbujas.
+Sex on the Beach|al|b|vod:2,dur:1,jna:2,jar:2|Durazno, naranja y arándano con vodka.
+Fuzzy Navel|al|d|dur:2,jna:4|Licor de durazno con naranja.
+Woo Woo|co|b|vod:2,dur:1,jar:3|Vodka, durazno y arándano.
+Passion Fruit Martini|mt|b|vod:3,mcy:2,alm:1|Maracuyá y vodka, uno de los más pedidos de Londres.
+Midori Sour|co|b|mel:3,jli:2,sod:2|Verde fosforescente: licor de melón con limón.
+Japanese Slipper|mt|b|mel:1,tri:1,jli:1|Melón, naranja y limón en partes iguales.
+Canchánchara|co|d|rnb:2,mie:1,jli:1,agu:1|El trago de los mambises cubanos: ron, miel y limón.
+Mojito de frutilla|al|d|rnb:3,jlm:2,alm:1,hmt:1,sod:3,fru:1|El Mojito de siempre, pero rosado.
+Mojito de maracuyá|al|d|rnb:3,jlm:2,alm:1,hmt:1,sod:3,mcy:1|Mojito tropical con maracuyá.`,
+lat:`Fernet con Coca|al|d|fer:1,col:3|El trago nacional argentino: un poco de fernet, el resto Coca.
+Margarita|mt|b|teq:4,tri:2,jlm:2|Tequila, licor de naranja y lima. México en copa.
+Margarita frozen|mt|l|teq:4,tri:2,jlm:2|La Margarita licuada con hielo.
+Tommy's Margarita|co|b|teq:4,jlm:2,alm:1|Margarita sin licor de naranja, endulzada con almíbar.
+Mezcalita|mt|b|mez:4,tri:2,jlm:2|La Margarita ahumada, con mezcal.
+Paloma|al|d|teq:2,gpo:4,jlm:1|Tequila con gaseosa de pomelo: lo que de verdad se toma en México.
+Cantarito|al|d|teq:2,jna:1,jpo:1,jlm:1,gpo:3|Cítricos y tequila, en jarrito de barro.
+Tequila Sunrise|al|d|teq:2,jna:4,gra:1|Un amanecer: naranja arriba, granadina abajo.
+Batanga|al|d|teq:1,col:3,jlm:1|Tequila, cola y lima, revuelto con un cuchillo.
+Charro Negro|al|d|teq:1,col:3|Tequila con cola, sin lima.
+El Diablo|al|d|teq:2,cas:1,jlm:1,gib:3|Tequila, cassis y ginger beer. Endiablado.
+Mexican Mule|cu|d|teq:2,gib:4,jlm:1|La Mule, pero con tequila.
+Brave Bull|co|d|teq:1,caf:1|Tequila con licor de café: toro bravo.
+Oaxaca Old Fashioned|co|r|teq:2,mez:1,alm:1,ang:1|Old Fashioned de agave, con humo de mezcal.
+Naked and Famous|mt|b|mez:1,ape:1,cha:1,jlm:1|Mezcal, aperitivo y hierbas en partes iguales.
+Caipirinha|co|d|cac:4,jlm:2,azu:1|Cachaça, lima y azúcar machacados. Brasil.
+Caipiroska|co|d|vod:4,jlm:2,azu:1|La Caipirinha con vodka.
+Caipirinha de maracuyá|co|d|cac:4,mcy:2,azu:1|Caipirinha con maracuyá.
+Sakerinha|co|d|sak:4,jlm:2,azu:1|Caipirinha japonesa, con sake.
+Batida de coco|co|l|cac:2,cco:2,lec:1|Cachaça licuada con coco, de Brasil.
+Pisco Sour|mt|b|pis:4,jlm:2,alm:1,cla:1|Pisco, lima y espuma de clara. Perú y Chile se lo disputan.
+Chilcano|al|d|pis:2,gia:4,jlm:1|Pisco con ginger ale, refrescante peruano.
+Piscola|al|d|pis:1,col:3|Pisco con cola, el favorito de Chile.
+Clericó|vi|d|vbl:4,jna:1,azu:1|Vino blanco con frutas, de las fiestas argentinas.
+Sangría|vi|d|vti:4,bra:1,jna:2,azu:1,sod:1|Vino tinto, frutas y un toque de brandy.
+Tinto de verano|vi|d|vti:2,lil:2|Vino tinto con gaseosa lima-limón, bien frío.
+Jote|al|d|vti:1,col:1|Vino tinto con cola, mitad y mitad. En España le dicen Kalimotxo.
+Caipirinha de frutilla|co|d|cac:4,jlm:1,fru:2,azu:1|Caipirinha con frutillas machacadas.
+Margarita de frutilla|mt|l|teq:3,tri:1,jlm:2,fru:2|Margarita frozen y rosada.
+Margarita de maracuyá|mt|b|teq:4,tri:1,mcy:2,jlm:1|Margarita ácida y tropical.
+Medio y medio|fl|d|esp:2,vbl:2|Espumante con vino blanco: clásico uruguayo de Montevideo.`,
+bur:`Mimosa|fl|d|esp:3,jna:3|Espumante y naranja: brunch elegante.
+Bellini|fl|d|esp:4,pdu:2|Espumante con puré de durazno, de Venecia.
+Rossini|fl|d|esp:4,fru:2|El Bellini de frutilla.
+Kir Royal|fl|d|esp:5,cas:1|Espumante con licor de cassis.
+Aperol Spritz|vi|d|ape:2,esp:3,sod:1|Naranja brillante, burbujas y hielo. El verano italiano.
+Campari Spritz|vi|d|cam:2,esp:3,sod:1|El Spritz más rojo y amargo.
+Hugo|vi|d|ele:1,esp:3,sod:1,hmt:1|Flor de saúco, menta y burbujas, de los Alpes.
+Limoncello Spritz|vi|d|lim:2,esp:3,sod:1|Spritz con limoncello de la costa de Amalfi.
+Negroni Sbagliato|co|d|cam:1,vro:1,esp:1|Un Negroni 'equivocado': con espumante en vez de gin.
+Death in the Afternoon|fl|d|abs:1,esp:5|Absenta con champán, inventado por un escritor.
+Ananá Fizz|fl|d|sid:4,jan:2|Sidra con ananá: el brindis navideño argentino.
+Espumante|fl|d|esp:1|Una copa de burbujas para brindar.
+Sidra|fl|d|sid:1|Sidra de manzana, bien fría.
+Vino tinto|vi|d|vti:1|Una copa de tinto.
+Vino blanco|vi|d|vbl:1|Una copa de blanco bien frío.
+Bellini tropical|fl|d|esp:4,mcy:2|El Bellini, pero con maracuyá.`,
+cer:`Cerveza|pi|d|cer:1|Una pinta bien tirada.
+Cerveza con lima|pi|d|cer:6,jlm:1|Rubia con un gajo de lima.
+Michelada|pi|d|cer:6,jlm:1,pic:1|Cerveza, lima y salsa picante, a la mexicana.
+Shandy|pi|d|cer:3,lil:3|Cerveza con gaseosa lima-limón.
+Radler de pomelo|pi|d|cer:3,gpo:3|Cerveza con gaseosa de pomelo, ideal para ciclistas.
+Snakebite|pi|d|cer:3,sid:3|Mitad cerveza, mitad sidra.
+Sake Bomb|pi|d|cer:4,sak:1|Un shot de sake que cae dentro de la cerveza.
+Jägerbomb|al|d|jag:1,ene:3|Licor de hierbas que cae dentro del energizante.`,
+sho:`Shot de tequila|sh|d|teq:1|Tequila al pie. Sal y limón opcionales.
+Shot de vodka|sh|d|vod:1|Vodka helado, de un trago.
+Shot de mezcal|sh|d|mez:1|Mezcal: para besar, no para tragar.
+Shot de fernet|sh|d|fer:1|Fernet puro: solo para valientes.
+Shot de licor de hierbas|sh|d|jag:1|Licor de hierbas bien helado.
+Sambuca con moscas|sh|d|sam:1|Sambuca con tres granos de café: salud, felicidad y prosperidad.
+Limoncello|sh|d|lim:1|Licor de limón helado, de sobremesa.
+B-52|sh|d|caf:1,cri:1,tri:1|Tres capas perfectas: café, crema y naranja.
+Baby Guinness|sh|d|caf:2,cri:1|Parece una cervecita negra en miniatura.
+Kamikaze|sh|b|vod:1,tri:1,jlm:1|Vodka, naranja y lima, batido y directo.
+Cucaracha|sh|d|teq:1,caf:1|Tequila con licor de café, de un trago.
+Tequila Slammer|sh|d|teq:1,lil:1|Golpeás el vaso contra la barra y adentro.
+Mind Eraser|co|d|vod:1,caf:1,sod:2|Se toma con pajita de un tirón. Borra todo.`,
+cal:`Café espresso|ta|d|esq:1|Corto, intenso, italiano.
+Café americano|ta|d|esq:1,agu:3|Espresso estirado con agua caliente.
+Cortado|co|d|esq:3,lec:1|Café 'cortado' con un chorrito de leche.
+Café con leche|ta|d|esq:2,lec:3|El de todas las mañanas.
+Lágrima|ta|d|lec:5,esq:1|Leche con apenas una lágrima de café.
+Iced Latte|al|d|esq:2,lec:3|Café con leche helado.
+Capuccino|ta|d|esq:2,lec:2,can:1|Espresso, leche espumada y canela.
+Mocaccino|ta|d|esq:2,lec:2,cho:1|Café con leche y chocolate.
+Café vienés|ta|d|esq:3,cre:1|Café coronado con crema batida.
+Affogato|co|d|hel:2,esq:1|Helado 'ahogado' en espresso.
+Frappé de café|al|l|esq:2,lec:2,hel:1|Café licuado con helado y leche.
+Irish Coffee|ta|d|sco:2,esq:4,azu:1,cre:1|Café, whisky, azúcar y crema flotando.
+Carajillo|ta|d|esq:3,bra:1|Café con brandy, de España a México.
+Café con licor irlandés|ta|d|esq:3,cri:1|Café con un chorro de crema irlandesa.
+Submarino|ta|d|lec:5,cho:1|Leche caliente con una barrita de chocolate que se hunde.
+Chocolate caliente|ta|d|lec:3,cho:2|Espeso, para días de lluvia.
+Chocolatada|al|d|lec:4,cho:1|Leche fría con chocolate.
+Té|ta|d|te:1|Una taza de té.
+Té con leche|ta|d|te:2,lec:2|Té con leche, a la inglesa.
+Té de menta|ta|d|te:3,hmt:1|Té con menta, al estilo marroquí.
+Chai latte|ta|d|te:3,lec:2,can:1,mie:1|Té especiado con leche, canela y miel.
+Mate cocido|ta|d|yer:1,agu:5|Yerba en saquito con agua caliente. Merienda argentina.
+Mate cocido con leche|ta|d|yer:1,lec:4|El mate cocido de la escuela.
+Hot Toddy|ta|d|sco:2,mie:1,jli:1,agu:4|Whisky, miel y limón caliente: remedio de abuela.
+Grog|ta|d|rno:2,agu:3,jli:1,azu:1|El ron caliente de los marineros.
+Vino caliente|ta|d|vti:3,jna:1,can:1,mie:1|Vino tinto caliente con especias: Navidad europea.
+Licor de café con leche|co|d|caf:1,lec:2|Dulce y frío, para la sobremesa.`,
+sin:`Vaso de agua|*|d|agu:1|El trago más importante de la noche.
+Jugo de naranja|al|d|jna:1|Exprimido, recién hecho.
+Una Coca|al|d|col:1|Cola bien fría con hielo.
+Limonada|al|d|agu:4,jli:2,alm:1|Agua, limón y azúcar.
+Limonada con menta|al|d|agu:3,jli:2,alm:1,hmt:1|Limonada fresca con hojas de menta.
+Arnold Palmer|al|d|te:3,jli:2,alm:1|Té helado con limonada, en honor a un golfista.
+Virgin Mojito|al|d|jlm:2,alm:1,hmt:1,sod:4|El Mojito sin ron.
+Virgin Piña Colada|hu|l|cco:2,jan:4|Coco y ananá licuados, sin alcohol.
+Virgin Mary|al|r|jto:5,jli:1,pic:1|El Bloody Mary sin vodka.
+Shirley Temple|al|d|gia:4,gra:1|Ginger ale con granadina, por una niña estrella de Hollywood.
+Roy Rogers|al|d|col:4,gra:1|Cola con granadina, por un vaquero de película.
+Sunrise virgen|al|d|jna:4,gra:1|El amanecer sin tequila.
+Ponche tropical|hu|d|jna:2,jan:2,mcy:1,gra:1|Frutas tropicales con granadina.
+Smoothie tropical|hu|l|jan:2,mcy:2,jna:2|Ananá, maracuyá y naranja licuados.
+Licuado de frutilla|al|l|fru:2,lec:3|Frutilla con leche, licuado.
+Licuado de durazno|al|l|pdu:2,lec:3|Durazno con leche, licuado.
+Milkshake de vainilla|al|l|lec:3,hel:3|Leche y helado batidos.
+Milkshake de frutilla|al|l|lec:3,hel:2,fru:2|Rosado y espeso.
+Milkshake de chocolate|al|l|lec:3,hel:2,cho:2|Para los chocolateros.
+Flotante de cola|al|d|col:3,hel:1|Cola con una bocha de helado flotando.
+Tereré|al|d|yer:1,agu:4,hmt:1|Yerba con agua helada y menta, del Paraguay.
+Vaso de leche|al|d|lec:1|Un vaso de leche fría.
+Energizante|al|d|ene:1|Para aguantar toda la noche.
+Tónica con lima|al|d|ton:3,jlm:1|Burbujas amargas con lima.
+Soda con limón|al|d|sod:3,jli:1|Soda con un chorrito de limón.
+Espresso Tonic|al|d|esq:1,ton:3|Café sobre tónica con hielo: raro, pero de moda.
+Limonada de frutilla|al|d|agu:3,jli:2,alm:1,fru:1|Limonada rosada con frutillas.
+Tereré ruso|al|d|yer:1,jna:4|Tereré con jugo de naranja en vez de agua.`,
+sec:`Aire puro|*|d||A veces, menos es más. Muchísimo menos.
+Licuado del caos|*|d||Meté de todo. Pero de TODO.
+Poción de dragón|hu|b|abs:1,gra:1,pic:1,ene:2|Fuego, sangre y un rayo verde, batidos en copa tropical.
+Néctar galáctico|mt|b|cur:1,mel:1,esp:2|Azul, verde y burbujas: el cosmos en copa de cóctel.
+Agua bendita|fl|r|agu:1|Agua en copa de gala, revuelta con fe.
+Café de la abuela|ta|d|esq:1,lec:1,azu:1,can:1|Como el café con leche de la abuela: con azúcar y canela.
+Leche de unicornio|mt|l|lec:2,fru:1,cur:1,coc:1|Rosa, azul, coco y mucha imaginación, licuado.
+La Asquerosidad|al|d|col:2,lec:2|Una combinación prohibida que nadie debería probar.
+Té del Sombrerero|ta|r|te:2,rno:1,mie:1|Para una merienda muy loca: té, ron y miel, revuelto.
+Elixir del bartender|fl|d|oro:1,esp:3|Una botella que aparece solo para los mejores.
+Fernet del Tano|al|d|fer:1,col:2,jli:1|Ganate la confianza de El Tano.
+Chocolate de Doña Rosa|ta|d|lec:3,cho:1,can:1,mie:1|Ganate el cariño de Doña Rosa.
+Ron del Capitán|co|r|rno:3,mie:1,can:1|Navegá con El Capitán hasta el final de su historia.
+Remix|al|d|ene:2,cur:1,lil:2|Seguí el set de DJ Ramiro hasta el último tema.
+El Cordobés|al|d|fer:2,col:2|Mitad y mitad, como lo toman en la Docta.
+Fantasma|co|r|agu:1,sod:1,ton:1|Tres cosas transparentes, revueltas en vaso corto.`,
+nav:`Ponche navideño|ta|b|lec:3,rno:1,azu:1,can:1|Leche, ron, azúcar y canela batidos: el ponche de las fiestas.
+Sidra con helado|fl|d|sid:3,hel:1|Sidra con una bocha de helado, clásico de las mesas navideñas argentinas.
+Clericó de espumante|vi|d|esp:3,fru:1,jna:1|Burbujas con frutas para la noche del 24.
+Grinch|mt|b|mel:2,jli:1,lil:1|Verde, ácido y un poco gruñón.
+Chocolate con menta|ta|d|lec:3,cho:2,hmt:1|Chocolate caliente con hojitas de menta, color arbolito.
+Brindis de medianoche|fl|d|esp:4,gra:1|Espumante con un toque rojo para las 12 en punto.`
+};
+const slug=n=>n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const REC=[],RBY={};
+for(const c in R_RAW) for(const line of R_RAW[c].trim().split('\n')){
+  const [n,g,m,ing,d]=line.split('|');const ings={};
+  if(ing) ing.split(',').forEach(x=>{const [k,v]=x.split(':');ings[k]=+v});
+  const keys=Object.keys(ings).sort();
+  const r={id:slug(n),n,g,m,ings,d,c,sec:c==='sec',ev:c==='nav',special:!keys.length,key:keys.join(),tot:keys.reduce((s,k)=>s+ings[k],0),alc:keys.some(k=>ING[k].alc)};
+  REC.push(r);RBY[r.id]=r;
+}
+const NORMAL=REC.filter(r=>!r.sec&&!r.ev),SECRETS=REC.filter(r=>r.sec),EVENT=REC.filter(r=>r.ev);
+const xmasOn=()=>{const d=new Date(),m=d.getMonth(),dd=d.getDate();return(m===11&&dd>=20)||(m===0&&dd<=6)};
+
+/* ================= GUARDADO ================= */
+const KEY='bartender3d_v1';
+const fresh=()=>({v:1,disc:{},rev:{},ach:{},coins:0,used:{},gl:{},own:{},eq:{wall:'verde',bar:'madera',luz:'calida',gato:'nada'},daily:{},inv:{},car:{un:1,st:{}},story:{},gift:{},snd:true,night:false,st:{vip:0,happy:0,dj:0,flair:0,flairP:0,gifts:0,served:0,fails:0,b:0,r:0,l:0,cust:0,perfect:0,streak:0,streakMax:0,earned:0,nopeek:0,fast:0,bell:0,cat:0,night:0,broken:0,overflow:0,bond:0,reveal:0,water:0,goldSeen:0}});
+let S=fresh();
+function load(d){
+  let o=null;
+  if(d&&d.v===1)o=d;else{try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}
+  if(o&&o.v===1){const f=fresh();S=Object.assign(f,o);S.st=Object.assign(f.st,o.st||{})}
+}
+let saveT=0;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},250)}
+window.claude?.hot?.snapshot?.(()=>S);
+
+/* ================= AUDIO ================= */
+let AC=null;
+function ac(){if(!S.snd)return null;if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume();return AC}
+function tone(f,d,type='sine',vol=.2,f2,delay=0){const a=ac();if(!a)return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.05)}
+function noise(d,freq,q=1,vol=.2,type='bandpass',delay=0){const a=ac();if(!a)return;const t=a.currentTime+delay,len=Math.floor(a.sampleRate*d),b=a.createBuffer(1,len,a.sampleRate),ch=b.getChannelData(0);for(let i=0;i<len;i++)ch[i]=Math.random()*2-1;const s=a.createBufferSource();s.buffer=b;const fl=a.createBiquadFilter();fl.type=type;fl.frequency.value=freq;fl.Q.value=q;const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.03);g.gain.linearRampToValueAtTime(vol*.7,t+d*.7);g.gain.linearRampToValueAtTime(0,t+d);s.connect(fl).connect(g).connect(a.destination);s.start(t)}
+const SND={
+ pour:()=>{noise(.5,900,.8,.12);noise(.5,2400,2,.05)},
+ shake:()=>{for(let i=0;i<8;i++){noise(.07,3000,1.5,.18,'bandpass',i*.13);tone(1800+Math.random()*900,.05,'triangle',.05,null,i*.13)}},
+ stir:()=>{for(let i=0;i<5;i++)tone(2600+i*90,.12,'sine',.06,null,i*.18)},
+ blend:()=>{const a=ac();if(!a)return;tone(90,1.2,'sawtooth',.06,140);noise(1.2,600,.6,.12)},
+ ding:()=>{tone(1320,1.2,'sine',.22);tone(2640,.8,'sine',.06);tone(3960,.5,'sine',.03)},
+ ok:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.14,null,i*.09))},
+ fail:()=>{tone(220,.35,'sawtooth',.08,140)},
+ meow:()=>{tone(700,.45,'triangle',.12,480);tone(1400,.3,'sine',.03,900)},
+ brk:()=>{noise(.4,4000,.5,.3,'highpass');for(let i=0;i<6;i++)tone(3000+Math.random()*3000,.15,'sine',.05,null,Math.random()*.2)},
+ pop:()=>tone(600,.08,'sine',.12,1200),
+ tro:()=>{[392,523,659,784,1047].forEach((f,i)=>tone(f,.4,'triangle',.13,null,i*.1));tone(1568,.9,'sine',.07,null,.5)},
+ coin:()=>{tone(988,.08,'square',.06);tone(1319,.25,'square',.06,null,.08)}
+};
+
+/* ================= THREE: ESCENA ================= */
+const V2=THREE.Vector2,V3=THREE.Vector3;
+const stage=$('#stage');
+const R3=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+R3.setPixelRatio(Math.min(devicePixelRatio||1,2));
+R3.outputEncoding=THREE.sRGBEncoding;
+stage.appendChild(R3.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#0d1d18');
+scene.fog=new THREE.Fog('#0d1d18',9,22);
+const cam=new THREE.PerspectiveCamera(55,1,.1,60);
+
+function cnv(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+const woodTex=(base,dark,rep)=>{const t=cnv(256,256,(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);for(let i=0;i<70;i++){g.strokeStyle=`rgba(${dark},${Math.random()*.25})`;g.lineWidth=1+Math.random()*3;g.beginPath();const y=Math.random()*h;g.moveTo(0,y);for(let x=0;x<=w;x+=32)g.lineTo(x,y+Math.sin(x/40+i)*4);g.stroke()}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);return t};
+function makeBrick(hue,base){const t=cnv(256,256,(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);for(let r=0;r<8;r++)for(let c=0;c<6;c++){const x=c*56-(r%2)*28,y=r*32;g.fillStyle=`hsl(${hue},${22+Math.random()*10}%,${15+Math.random()*6}%)`;g.fillRect(x+3,y+3,50,26)}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,3);return t}
+const brick=makeBrick(160,'#1c3a31');
+
+const hemi=new THREE.HemisphereLight('#ffe9cf','#1a2b24',.55);scene.add(hemi);
+const key=new THREE.DirectionalLight('#fff1dc',.9);key.position.set(2,6,5);scene.add(key);
+const warm=new THREE.PointLight('#ffb36b',1.1,9,1.6);warm.position.set(0,3.3,1.2);scene.add(warm);
+const shelfL=new THREE.PointLight('#ffd9a0',.9,6,2);shelfL.position.set(0,3.6,-1.2);scene.add(shelfL);
+const neonL=new THREE.PointLight('#ff3b6b',.4,6,2);neonL.position.set(-1.0,1.4,.7);scene.add(neonL);
+
+// pared y piso
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(16,9),new THREE.MeshStandardMaterial({map:brick,roughness:.95}));wall.position.set(0,3.5,-2.45);scene.add(wall);
+const mirror=new THREE.Mesh(new THREE.PlaneGeometry(4.6,2.8),new THREE.MeshStandardMaterial({color:'#2c4a52',roughness:.45,metalness:.5}));mirror.position.set(0,2.55,-2.42);scene.add(mirror);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshStandardMaterial({map:woodTex('#3a2416','30,15,8',[8,8]),roughness:.9}));floor.rotation.x=-Math.PI/2;scene.add(floor);
+// estantes
+const plankM=new THREE.MeshStandardMaterial({map:woodTex('#6b3a22','40,18,8',[3,1]),roughness:.6});
+const TIERS=[1.42,2.2,2.98];
+TIERS.forEach(y=>{const p=new THREE.Mesh(new THREE.BoxGeometry(4.4,.06,.5),plankM);p.position.set(0,y-.03,-2.1);scene.add(p);const lip=new THREE.Mesh(new THREE.BoxGeometry(4.4,.03,.02),new THREE.MeshStandardMaterial({color:'#e8b04a',metalness:.8,roughness:.3}));lip.position.set(0,y,-1.85);scene.add(lip)});
+[-2.22,2.22].forEach(x=>{const s=new THREE.Mesh(new THREE.BoxGeometry(.08,2.2,.5),plankM);s.position.set(x,2.3,-2.1);scene.add(s)});
+// barra
+const counterTop=new THREE.Mesh(new THREE.BoxGeometry(9,.1,1.9),new THREE.MeshStandardMaterial({map:woodTex('#5a2e18','25,10,4',[4,1]),roughness:.35,metalness:.05}));counterTop.position.set(0,.95,.6);scene.add(counterTop);const counterWood=counterTop.material.map;
+const counterFront=new THREE.Mesh(new THREE.BoxGeometry(9,.9,.1),new THREE.MeshStandardMaterial({map:woodTex('#4a2614','20,8,3',[6,1]),roughness:.7}));counterFront.position.set(0,.45,1.5);scene.add(counterFront);
+const rail=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,9,10),new THREE.MeshStandardMaterial({color:'#e8b04a',metalness:.9,roughness:.25}));rail.rotation.z=Math.PI/2;rail.position.set(0,.25,1.62);scene.add(rail);
+const mat=new THREE.Mesh(new THREE.BoxGeometry(.9,.012,.6),new THREE.MeshStandardMaterial({color:'#1b1b1b',roughness:.9}));mat.position.set(0,1.006,.9);scene.add(mat);
+
+// neón
+const neonTex=cnv(512,160,(g,w,h)=>{g.clearRect(0,0,w,h);g.font='italic 700 104px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.shadowColor='#ff3b6b';g.shadowBlur=26;g.fillStyle='#ffd0dc';g.fillText('Bar',w/2-40,h/2+4);g.shadowColor='#4fe3ff';g.font='600 46px sans-serif';g.fillStyle='#d8fbff';g.fillText('3D',w/2+120,h/2+18)});
+const neon=new THREE.Mesh(new THREE.PlaneGeometry(.72,.225),new THREE.MeshBasicMaterial({map:neonTex,transparent:true,toneMapped:false}));neon.position.set(0,.2,.012);
+const neonSign=new THREE.Group();{const back=new THREE.Mesh(new THREE.BoxGeometry(.78,.28,.02),new THREE.MeshStandardMaterial({color:'#101418',roughness:.4,metalness:.5}));back.position.y=.2;const leg=new THREE.Mesh(new THREE.BoxGeometry(.3,.06,.12),back.material);leg.position.y=.03;neonSign.add(back,leg,neon)}
+neonSign.position.set(-1.0,1.0,.45);neonSign.rotation.y=.35;neonSign.traverse(o=>o.userData.tap='neon');scene.add(neonSign);
+
+/* ---------- botellas ---------- */
+function lathe(pts,seg=24){return new THREE.LatheGeometry(pts.map(p=>new V2(p[0],p[1])),seg)}
+const SHAPES={
+ spirit:{h:.68,p:[[0,0],[.09,0],[.1,.02],[.1,.42],[.08,.48],[.036,.53],[.03,.62],[.036,.64],[.036,.68],[0,.68]],lab:[.1,.12,.3]},
+ round:{h:.54,p:[[0,0],[.11,0],[.12,.05],[.12,.25],[.09,.38],[.035,.42],[.03,.5],[.034,.54],[0,.54]],lab:[.122,.08,.18]},
+ wine:{h:.72,p:[[0,0],[.085,0],[.09,.02],[.09,.38],[.05,.5],[.03,.56],[.03,.72],[0,.72]],lab:[.092,.1,.2]},
+ beer:{h:.48,p:[[0,0],[.07,0],[.075,.02],[.075,.28],[.035,.4],[.025,.48],[0,.48]],lab:[.077,.06,.14]},
+ jar:{h:.36,p:[[0,0],[.08,0],[.085,.02],[.085,.24],[.06,.29],[.042,.31],[.042,.36],[0,.36]],lab:[.087,.06,.13]},
+ gold:{h:.7,p:[[0,0],[.1,0],[.11,.04],[.12,.3],[.07,.45],[.035,.52],[.03,.64],[.045,.7],[0,.7]]}
+};
+function label(i){return cnv(256,96,(g,w,h)=>{const dark=['fer','caf','jag','esq','col','cho','rno','cas','vti','vro'].includes(i.id);g.fillStyle=i.sh==='can'||i.sh==='carton'?i.c:'#f4ead5';g.fillRect(0,0,w,h);g.fillStyle=i.c;if(i.sh!=='can'&&i.sh!=='carton'){g.fillRect(0,0,w,14);g.fillRect(0,h-14,w,14)}
+ const lc=(i.sh==='can'||i.sh==='carton')?(lum(i.c)>.6?'#2a1a10':'#fff'):'#2a1a10';g.fillStyle=lc;g.textAlign='center';g.textBaseline='middle';let fs=34;g.font=`700 ${fs}px Fredoka,Nunito,sans-serif`;const words=i.n.split(' ');let lines=[i.n];if(g.measureText(i.n).width>w*.42&&words.length>1){const m=Math.ceil(words.length/2);lines=[words.slice(0,m).join(' '),words.slice(m).join(' ')];fs=26;g.font=`700 ${fs}px Fredoka,Nunito,sans-serif`}
+ while(lines.some(l=>g.measureText(l).width>w*.46)&&fs>14){fs-=2;g.font=`700 ${fs}px Fredoka,Nunito,sans-serif`}
+ lines.forEach((l,k)=>g.fillText(l,w/2,h/2+(k-(lines.length-1)/2)*fs*1.05));})}
+function lum(hex){const c=new THREE.Color(hex);return .3*c.r+.59*c.g+.11*c.b}
+function makeBottle(i){
+  const grp=new THREE.Group(),inner=new THREE.Group();grp.add(inner);
+  const col=new THREE.Color(i.c);let h;
+  const glassM=new THREE.MeshStandardMaterial({color:col,transparent:true,opacity:.82,roughness:.12,metalness:.1});
+  if(i.sh==='can'){h=.3;const m=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.3,24,1,false,Math.PI),[new THREE.MeshStandardMaterial({map:label(i),metalness:.5,roughness:.35}),new THREE.MeshStandardMaterial({color:'#c9ced2',metalness:.9,roughness:.25})]);m.position.y=.15;inner.add(m)}
+  else if(i.sh==='carton'){h=.4;const lt=label(i);const side=new THREE.MeshStandardMaterial({color:i.c,roughness:.7});const m=new THREE.Mesh(new THREE.BoxGeometry(.17,.34,.17),[side,side,side,side,new THREE.MeshStandardMaterial({map:lt,roughness:.6}),side]);m.position.y=.17;inner.add(m);const roof=new THREE.Mesh(new THREE.CylinderGeometry(0,.12,.06,4),new THREE.MeshStandardMaterial({color:'#f2f2f2'}));roof.rotation.y=Math.PI/4;roof.position.y=.37;inner.add(roof);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.03,10),new THREE.MeshStandardMaterial({color:'#e33'}));cap.position.set(0,.39,.03);inner.add(cap)}
+  else if(i.sh==='square'){h=.62;const b=new THREE.Mesh(new THREE.BoxGeometry(.19,.4,.13),glassM);b.position.y=.2;inner.add(b);const sh=new THREE.Mesh(new THREE.CylinderGeometry(.04,.09,.08,12),glassM);sh.position.y=.44;inner.add(sh);const n=new THREE.Mesh(new THREE.CylinderGeometry(.032,.032,.14,12),glassM);n.position.y=.55;inner.add(n);const lb=new THREE.Mesh(new THREE.PlaneGeometry(.16,.12),new THREE.MeshStandardMaterial({map:label(i),roughness:.7}));lb.position.set(0,.2,.066);inner.add(lb);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.036,.036,.04,12),new THREE.MeshStandardMaterial({color:'#2a1a10'}));cap.position.y=.62;inner.add(cap)}
+  else{const s=SHAPES[i.sh];h=s.h;const gm=i.sh==='gold'?new THREE.MeshStandardMaterial({color:'#ffcf3a',metalness:1,roughness:.18,emissive:'#5a3a00',emissiveIntensity:.6}):glassM;const b=new THREE.Mesh(lathe(s.p),gm);inner.add(b);
+    if(s.lab){const [r,y0,hh]=s.lab;const lb=new THREE.Mesh(new THREE.CylinderGeometry(r,r,hh,24,1,true,Math.PI),new THREE.MeshStandardMaterial({map:label(i),roughness:.7}));lb.position.y=y0+hh/2;inner.add(lb)}
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.05,12),new THREE.MeshStandardMaterial({color:i.sh==='gold'?'#fff2b0':'#2a1a10',metalness:.4,roughness:.4}));cap.position.y=h+.01;inner.add(cap)}
+  inner.position.y=-h/2;grp.userData={ing:i.id,h,tap:'bottle'};
+  return grp;
+}
+const BOT={};INGL.forEach(i=>{const b=makeBottle(i);b.visible=false;BOT[i.id]=b;scene.add(b)});
+let curCat='d';
+const goldUnlocked=()=>NORMAL.filter(r=>S.disc[r.id]).length>=100;
+function catIngs(c){return INGL.filter(i=>i.cat===c&&(i.id!=='oro'||goldUnlocked()))}
+function layoutShelf(anim){
+  INGL.forEach(i=>{const b=BOT[i.id];if(!b.userData.flying)b.visible=false});
+  const list=catIngs(curCat),per=8;
+  list.forEach((i,k)=>{const row=Math.floor(k/per),inRow=Math.min(per,list.length-row*per),col=k%per;const b=BOT[i.id];
+    const x=(col-(inRow-1)/2)*.48,y=TIERS[row]+b.userData.h/2;b.userData.home=new V3(x,y,-2.1);
+    if(b.userData.flying)return;b.position.copy(b.userData.home);b.rotation.set(0,0,0);b.visible=true;
+    if(anim){b.scale.setScalar(.01);tween(.25+k*.02,p=>b.scale.setScalar(easeBack(p)))}else b.scale.setScalar(1)});
+}
+
+/* ---------- vaso ---------- */
+const GX=0,GY=1.0,GZ=.9,GS=1.5;
+const glassG=new THREE.Group();glassG.position.set(GX,GY,GZ);glassG.scale.setScalar(GS);scene.add(glassG);
+const glassHold=new THREE.Group();glassG.add(glassHold);
+let glassMesh=null,liquid=null,froth=null;const ice=[],garn=new THREE.Group();glassHold.add(garn);
+const glassM=new THREE.MeshStandardMaterial({color:'#ffffff',transparent:true,opacity:.22,roughness:.05,metalness:.2,side:THREE.DoubleSide,depthWrite:false});
+const liqM=new THREE.MeshStandardMaterial({color:'#ffffff',transparent:true,opacity:.86,roughness:.15,metalness:0});
+const frothM=new THREE.MeshStandardMaterial({color:'#fffaf0',roughness:.9,transparent:true,opacity:.95});
+const iceM=new THREE.MeshStandardMaterial({color:'#eaf6ff',transparent:true,opacity:.45,roughness:.05,metalness:.1});
+for(let k=0;k<3;k++){const c=new THREE.Mesh(new THREE.BoxGeometry(.055,.055,.055),iceM);c.visible=false;c.renderOrder=2;ice.push(c);glassHold.add(c)}
+function buildGlass(id){
+  if(glassMesh){glassHold.remove(glassMesh);glassMesh.traverse(o=>{o.geometry&&o.geometry.dispose()})}
+  const g=GL[id];glassMesh=new THREE.Group();
+  let m=glassM;if(g.mat==='cer')m=new THREE.MeshStandardMaterial({color:'#f4f1ea',roughness:.4,side:THREE.DoubleSide});if(g.mat==='cop')m=new THREE.MeshStandardMaterial({color:'#c8733a',metalness:.9,roughness:.3,side:THREE.DoubleSide});
+  const body=new THREE.Mesh(lathe(g.o,40),m);body.renderOrder=3;glassMesh.add(body);
+  if(g.hd){const hd=new THREE.Mesh(new THREE.TorusGeometry(.08,.018,8,20,Math.PI),m);hd.rotation.z=-Math.PI/2;hd.position.set(g.o[g.o.length-1][0],.17,0);glassMesh.add(hd)}
+  glassMesh.userData.tap='glass';glassMesh.traverse(o=>o.userData.tap='glass');
+  glassHold.add(glassMesh);
+}
+const glassTop=()=>{const o=GL[G.glass].o;return GY+o[o.length-1][1]*GS};
+function radAt(inn,y){if(y<=inn[0][1])return inn[0][0];for(let k=0;k<inn.length-1;k++){const a=inn[k],b=inn[k+1];if(y<=b[1])return a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1])}return inn[inn.length-1][0]}
+function mixColor(mx){let r=0,g=0,b=0,t=0;for(const k in mx){if(!mx[k])continue;const c=new THREE.Color(ING[k].c);const w=mx[k]*(k==='col'||k==='esq'||k==='fer'||k==='caf'?1.6:1);r+=c.r*w;g+=c.g*w;b+=c.b*w;t+=w}return t?new THREE.Color(r/t,g/t,b/t):new THREE.Color('#fff')}
+let liqTopLocal=0;
+function renderLiquid(mx,frac){
+  const g=GL[G.glass],inn=g.i,y0=inn[0][1],y1=inn[inn.length-1][1];
+  if(liquid){glassHold.remove(liquid);liquid.geometry.dispose();liquid=null}
+  if(froth){glassHold.remove(froth);froth.geometry.dispose();froth=null}
+  ice.forEach(c=>c.visible=false);
+  if(frac<=.001){liqTopLocal=y0;return}
+  const yh=y0+(y1-y0)*Math.min(1,frac);liqTopLocal=yh;
+  const pts=[[0,y0]];const n=10;for(let k=0;k<=n;k++){const y=y0+(yh-y0)*k/n;pts.push([radAt(inn,y)*.97,y])}pts.push([0,yh]);
+  let col=mixColor(mx);if(G.frozen)col.lerp(new THREE.Color('#ffffff'),.25);
+  liqM.color.copy(col);liqM.opacity=G.frozen?.97:.86;
+  liquid=new THREE.Mesh(lathe(pts,32),liqM);liquid.renderOrder=1;glassHold.add(liquid);
+  if(G.frothy){const r=radAt(inn,yh)*.95;froth=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.98,.02,28),frothM);froth.position.y=yh+.008;froth.renderOrder=2;glassHold.add(froth)}
+  if(!['ta','fl','sh','mt','vi','pi'].includes(G.glass)&&!G.frozen){const r=radAt(inn,yh)*.5;ice.forEach((c,k)=>{c.visible=true;const a=k*2.1+.4;c.position.set(Math.cos(a)*r,Math.max(y0+.03,yh-.025+k*.008),Math.sin(a)*r);c.rotation.set(k,k*1.3,k*.7)})}
+}
+const sumMix=m=>Object.values(m).reduce((s,v)=>s+v,0);
+function showLiquid(extraId,p){const m=Object.assign({},VIS);if(extraId)m[extraId]=(m[extraId]||0)+p;renderLiquid(m,sumMix(m)/GL[G.glass].cap)}
+
+/* ---------- props ---------- */
+const metal=new THREE.MeshStandardMaterial({color:'#d9dde2',metalness:1,roughness:.22});
+const bell=new THREE.Group();{const base=new THREE.Mesh(new THREE.CylinderGeometry(.1,.11,.03,24),new THREE.MeshStandardMaterial({color:'#2a1a10',roughness:.5}));base.position.y=.015;const dome=new THREE.Mesh(new THREE.SphereGeometry(.085,24,12,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:'#f2c14e',metalness:1,roughness:.2}));dome.position.y=.03;const btn=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.04,8),dome.material);btn.position.y=.13;bell.add(base,dome,btn)}
+bell.position.set(1.05,1.0,.55);bell.traverse(o=>o.userData.tap='bell');scene.add(bell);
+const radio=new THREE.Group();{const wd=new THREE.MeshStandardMaterial({color:'#8a4b26',roughness:.5});const box=new THREE.Mesh(new THREE.BoxGeometry(.34,.2,.13),wd);box.position.y=.1;const gr=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.01,20),new THREE.MeshStandardMaterial({color:'#2a1a10',roughness:.9}));gr.rotation.x=Math.PI/2;gr.position.set(-.07,.1,.066);const dial=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.02,16),new THREE.MeshStandardMaterial({color:'#f2c14e',metalness:.8,roughness:.3}));dial.rotation.x=Math.PI/2;dial.position.set(.09,.12,.07);const led=new THREE.Mesh(new THREE.SphereGeometry(.013,8,6),new THREE.MeshBasicMaterial({color:'#331111'}));led.position.set(.09,.05,.068);led.name='led';const ant=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.25,5),metal);ant.position.set(.12,.3,-.03);ant.rotation.z=-.4;radio.add(box,gr,dial,led,ant)}
+radio.position.set(.92,1.0,.02);radio.rotation.y=-.35;radio.traverse(o=>o.userData.tap='radio');scene.add(radio);
+// gato
+const cat=new THREE.Group();{const fur=new THREE.MeshStandardMaterial({color:'#f0a35a',roughness:.9}),dark=new THREE.MeshStandardMaterial({color:'#222'});const body=new THREE.Mesh(new THREE.SphereGeometry(.16,20,14),fur);body.scale.set(1.3,.75,.9);body.position.y=.12;const head=new THREE.Mesh(new THREE.SphereGeometry(.1,20,14),fur);head.position.set(.17,.2,.02);const e1=new THREE.Mesh(new THREE.ConeGeometry(.035,.07,4),fur);e1.position.set(.15,.3,.06);const e2=e1.clone();e2.position.z=-.03;
+const ey1=new THREE.Mesh(new THREE.SphereGeometry(.012,8,6),dark);ey1.position.set(.24,.22,.06);const ey2=ey1.clone();ey2.position.z=-.01;ey1.scale.y=ey2.scale.y=.3;
+const tail=new THREE.Mesh(new THREE.CylinderGeometry(.02,.025,.28,8),fur);tail.position.set(-.22,.14,0);tail.rotation.z=.9;tail.name='tail';cat.add(body,head,e1,e2,ey1,ey2,tail);cat.userData.eyes=[ey1,ey2]}
+const catAcc=new THREE.Group();cat.add(catAcc);cat.position.set(1.78,TIERS[2],-2.05);cat.rotation.y=-.5;cat.traverse(o=>o.userData.tap='cat');scene.add(cat);
+// coctelera, cuchara, licuadora
+const shaker=new THREE.Group();{const b=new THREE.Mesh(lathe([[0,0],[.1,0],[.12,.25],[.12,.27],[0,.27]],24),metal);const t=new THREE.Mesh(lathe([[0,0],[.12,0],[.1,.08],[.04,.14],[.035,.19],[0,.19]],24),metal);t.position.y=.27;shaker.add(b,t)}
+shaker.visible=false;scene.add(shaker);
+const spoon=new THREE.Group();{const s=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.55,8),metal);s.position.y=.27;const bowl=new THREE.Mesh(new THREE.SphereGeometry(.02,10,8),metal);bowl.scale.set(1,.4,1.4);spoon.add(s,bowl)}
+spoon.visible=false;glassHold.add(spoon);
+const blender=new THREE.Group();const blendLiqM=new THREE.MeshStandardMaterial({color:'#fff',roughness:.3});{const base=new THREE.Mesh(new THREE.BoxGeometry(.26,.16,.26),new THREE.MeshStandardMaterial({color:'#c4243c',roughness:.4}));base.position.y=.08;const jar=new THREE.Mesh(new THREE.CylinderGeometry(.13,.09,.38,20,1,true),glassM);jar.position.y=.35;const lq=new THREE.Mesh(new THREE.CylinderGeometry(.11,.085,.2,20),blendLiqM);lq.position.y=.27;lq.name='lq';const lid=new THREE.Mesh(new THREE.CylinderGeometry(.135,.135,.03,20),new THREE.MeshStandardMaterial({color:'#222'}));lid.position.y=.55;blender.add(base,jar,lq,lid)}
+blender.visible=false;scene.add(blender);
+const stream=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1,8),new THREE.MeshStandardMaterial({color:'#fff',transparent:true,opacity:.9}));stream.visible=false;scene.add(stream);
+
+/* ---------- cliente ---------- */
+const NAMES=['Lucía','Mateo','Valen','Santi','Cami','Tomi','Abril','Nico','Martina','Bauti','Sofi','Juanma','Doña Rosa','El Tano','Pipo','Ludmila','Facu','Mica','Don Carlos','Agus','Flor','Lauti','Rocío','Joaco'];
+let cust=null;
+function makeCustomer(noHat,look){
+  const g=new THREE.Group();const rnd=a=>a[Math.floor(Math.random()*a.length)];
+  let skin=rnd(['#f1c27d','#e0ac69','#c68642','#8d5524','#ffdbac']),shirt=rnd(['#e63946','#457b9d','#2a9d8f','#f4a261','#6d597a','#ffb703','#3a86ff']),hair=rnd(['#2b1b10','#5a3214','#c08a3e','#111','#a33','#ddd']);if(look){skin=look.skin;shirt=look.shirt;hair=look.hair}
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.26,.34,.62,20),new THREE.MeshStandardMaterial({color:shirt,roughness:.8}));body.position.y=.31;
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.2,24,16),new THREE.MeshStandardMaterial({color:skin,roughness:.7}));head.position.y=.84;
+  const hr=new THREE.Mesh(new THREE.SphereGeometry(.21,24,12,0,Math.PI*2,0,Math.PI/2.2),new THREE.MeshStandardMaterial({color:hair,roughness:.9}));hr.position.y=.86;hr.rotation.x=-.25;
+  const eyeM=new THREE.MeshStandardMaterial({color:'#111'});const e1=new THREE.Mesh(new THREE.SphereGeometry(.025,10,8),eyeM);e1.position.set(.07,.87,.18);const e2=e1.clone();e2.position.x=-.07;
+  const mouth=new THREE.Mesh(new THREE.TorusGeometry(.05,.012,6,12,Math.PI),new THREE.MeshStandardMaterial({color:'#7a2020'}));mouth.position.set(0,.78,.185);mouth.rotation.z=Math.PI;
+  g.add(body,head,hr,e1,e2,mouth);
+  const blk=new THREE.MeshStandardMaterial({color:'#151515',roughness:.6}),wh=new THREE.MeshStandardMaterial({color:'#f4f4f4',roughness:.8});
+  if(look){
+    if(look.must){const m=new THREE.Mesh(new THREE.BoxGeometry(.15,.035,.03),blk);m.position.set(0,.815,.19);g.add(m)}
+    if(look.glasses){[-.07,.07].forEach(x=>{const r=new THREE.Mesh(new THREE.TorusGeometry(.042,.009,6,16),blk);r.position.set(x,.87,.195);g.add(r)});const br=new THREE.Mesh(new THREE.BoxGeometry(.06,.01,.01),blk);br.position.set(0,.875,.2);g.add(br)}
+    if(look.beard){const b=new THREE.Mesh(new THREE.SphereGeometry(.18,16,10,0,Math.PI*2,Math.PI/2,Math.PI/2),wh);b.position.set(0,.81,.03);g.add(b)}
+    if(look.cap){const c=new THREE.Mesh(new THREE.CylinderGeometry(.21,.18,.11,18),wh);c.position.y=1.03;const v=new THREE.Mesh(new THREE.BoxGeometry(.22,.02,.12),blk);v.position.set(0,.97,.18);const bd=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),new THREE.MeshStandardMaterial({color:'#f2c14e',metalness:.8}));bd.position.set(0,1.03,.2);g.add(c,v,bd)}
+    if(look.boina){const b=new THREE.Mesh(new THREE.SphereGeometry(.23,18,10),new THREE.MeshStandardMaterial({color:'#3a3a40',roughness:.9}));b.scale.y=.35;b.position.set(0,1.0,-.02);g.add(b)}
+    if(look.phones){const band=new THREE.Mesh(new THREE.TorusGeometry(.22,.02,6,20,Math.PI),blk);band.position.y=.86;const c1=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.05,14),new THREE.MeshStandardMaterial({color:'#ff006e'}));c1.rotation.z=Math.PI/2;c1.position.set(.21,.85,0);const c2=c1.clone();c2.position.x=-.21;g.add(band,c1,c2)}
+  }
+  if(!noHat&&xmasOn()&&Math.random()<.45){const sh=new THREE.Mesh(new THREE.ConeGeometry(.17,.32,16),new THREE.MeshStandardMaterial({color:'#d62839'}));sh.position.set(0,1.12,-.02);sh.rotation.z=.3;const rim=new THREE.Mesh(new THREE.TorusGeometry(.18,.035,8,20),wh);rim.rotation.x=Math.PI/2;rim.position.y=.98;const tip=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),wh);tip.position.set(-.09,1.27,-.02);g.add(sh,rim,tip);noHat=true}
+  if(!noHat&&Math.random()<.35){const hat=new THREE.Mesh(new THREE.CylinderGeometry(.14,.16,.16,18),new THREE.MeshStandardMaterial({color:rnd(['#222','#7b2d26','#1d3557'])}));hat.position.y=1.06;const brim=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.02,20),hat.material);brim.position.y=.98;g.add(hat,brim)}
+  g.userData={mouth,name:rnd(NAMES)};
+  return g;
+}
+
+/* ================= TWEENS ================= */
+const TW=[];
+function tween(d,fn){return new Promise(res=>TW.push({t:0,d,fn,res}))}
+const ease=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+const easeBack=p=>{const c=1.7;return 1+(c+1)*Math.pow(p-1,3)+c*Math.pow(p-1,2)};
+const wait=s=>tween(s,()=>{});
+
+/* ================= ESTADO DE JUEGO ================= */
+const G={glass:'co',mix:{},method:null,frothy:false,frozen:false,lock:false,mode:'libre',order:null,taps:[]};
+let VIS={};const Q=[];let pouring=false,idleRes=[];
+const totMix=()=>sumMix(G.mix);
+function idle(){return pouring?new Promise(r=>idleRes.push(r)):Promise.resolve()}
+function enqueue(id){Q.push(id);if(!pouring)runQ()}
+async function runQ(){pouring=true;while(Q.length){const id=Q.shift();await pourAnim(id)}pouring=false;const r=idleRes;idleRes=[];r.forEach(f=>f())}
+
+async function pourAnim(id){
+  const b=BOT[id],sp=1+Q.length*.7,h=b.userData.h,a=2.0;
+  let temp=false;
+  if(!b.visible){b.position.set(GX+1.6,GY+.6,GZ-.5);b.visible=true;b.scale.setScalar(1);temp=true}
+  b.userData.flying=true;
+  const from=b.position.clone(),top=glassTop();
+  const mouth=new V3(GX+.01,top+.13,GZ);const up=new V3(-Math.sin(a),Math.cos(a),0);
+  const to=mouth.clone().sub(up.clone().multiplyScalar(h/2));
+  await tween(.42/sp,p=>{const e=ease(p);b.position.lerpVectors(from,to,e);b.position.y+=Math.sin(e*Math.PI)*.6;b.rotation.z=a*Math.max(0,(e-.35)/.65)});
+  const c=new THREE.Color(ING[id].c);stream.material.color.copy(c);SND.pour();
+  const base=VIS[id]||0;
+  await tween(.5/sp,p=>{showLiquid(id,p);const ly=GY+liqTopLocal*GS;const len=Math.max(.02,mouth.y-ly);stream.visible=p<.92;stream.scale.set(1,len,1);stream.position.set(mouth.x,ly+len/2,mouth.z)});
+  stream.visible=false;VIS[id]=base+1;showLiquid();
+  const home=b.userData.home&&!temp?b.userData.home:from;
+  await tween(.38/sp,p=>{const e=ease(p);b.position.lerpVectors(to,home,e);b.position.y+=Math.sin(e*Math.PI)*.4;b.rotation.z=a*(1-e)});
+  b.userData.flying=false;b.rotation.z=0;
+  if(temp||ING[id].cat!==curCat)b.visible=false;
+}
+
+/* ================= UI ================= */
+function cupSVG(t){const c={b:['#cd7f32','#8a4f1c'],p:['#d9dde3','#8b939c'],o:['#f2c14e','#b07d12'],pl:['#e8f2ff','#7f9bb8']}[t];const id='g'+t+Math.random().toString(36).slice(2,6);
+ return `<svg viewBox="0 0 64 64"><defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="${c[1]}"/><stop offset=".45" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs><path d="M18 8h28v14a14 14 0 0 1-28 0z" fill="url(#${id})"/><path d="M18 12h-7a7 7 0 0 0 9 10M46 12h7a7 7 0 0 1-9 10" fill="none" stroke="${c[0]}" stroke-width="3.5"/><path d="M29 35h6v10h-6z" fill="${c[1]}"/><path d="M20 46h24v6H20zM16 52h32v5H16z" fill="url(#${id})"/>${t==='pl'?'<path d="M32 13l2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8z" fill="#fff"/>':''}</svg>`}
+const STAR='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z"/></svg>';
+const starsHTML=n=>`<span class="stars">${[1,2,3].map(k=>k<=n?STAR:STAR.replace('<svg','<svg class="off"')).join('')}</span>`;
+function glassSVG(id){const g=GL[id],o=g.o,sx=110,sy=110,cx=32,by=60;const pts=o.map(p=>[p[0]*sx,by-p[1]*sy]);const right=pts.map(p=>`${cx+p[0]},${p[1]}`),left=pts.slice().reverse().map(p=>`${cx-p[0]},${p[1]}`);return `<svg viewBox="0 0 64 64"><polygon points="${right.concat(left).join(' ')}" fill="rgba(255,255,255,.12)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>${g.hd?`<path d="M${cx+o[o.length-1][0]*sx} ${by-.27*sy} q10 4 0 ${.18*sy}" fill="none" stroke="currentColor" stroke-width="2"/>`:''}</svg>`}
+
+const toastsEl=$('#toasts');
+function toast(html,cls='',ms=2600){const d=document.createElement('div');d.className='toast '+cls;d.innerHTML=html;toastsEl.appendChild(d);setTimeout(()=>{d.style.transition='opacity .3s';d.style.opacity=0;setTimeout(()=>d.remove(),300)},ms)}
+const msg=t=>toast(esc(t),'msg',2000);
+
+function renderTabs(){$('#tabs').innerHTML=Object.entries(ICATS).map(([k,v])=>`<button data-c="${k}" class="${k===curCat?'on':''}">${v}</button>`).join('')}
+function renderChips(){$('#chips').innerHTML=catIngs(curCat).map(i=>`<button class="chip${i.id==='oro'?' gold':''}" data-i="${i.id}"><i style="background:${i.c}"></i>${esc(i.n)}${G.mix[i.id]?`<b>${G.mix[i.id]}</b>`:''}</button>`).join('');$('#chips').scrollLeft=0}
+function updChips(){document.querySelectorAll('#chips .chip').forEach(c=>{const id=c.dataset.i;let b=c.querySelector('b');if(G.mix[id]){if(!b){b=document.createElement('b');c.appendChild(b)}b.textContent=G.mix[id]}else if(b)b.remove()})}
+function renderMix(){
+  const keys=Object.keys(G.mix);const g=GL[G.glass];
+  $('#mix').innerHTML=`<h3>${esc(g.n)}</h3><div>${totMix()}/${g.cap} partes${G.method?` · <span class="m">${METH[G.method]}</span>`:''}</div>${keys.length?`<ul>${keys.map(k=>`<li><i style="background:${ING[k].c}"></i>${G.mix[k]}× ${esc(ING[k].n)}</li>`).join('')}</ul>`:'<div class="e">Tocá una botella o un ingrediente para servir.</div>'}`;
+  document.querySelectorAll('#acts [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===G.method));
+  $('#aGlass span').textContent=g.n.split(' ').pop().replace(/^./,c=>c.toUpperCase());
+}
+function renderTop(){$('#coins').innerHTML='$'+S.coins.toLocaleString('es-AR')+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg>';$('#bookN').textContent=Object.keys(S.disc).length;const all=ACH.length;$('#troN').textContent=Object.keys(S.ach).length+'/'+all;$('#sndW').style.opacity=S.snd?1:.15}
+
+/* ================= ACCIONES ================= */
+function addIng(id){
+  if(G.lock)return;
+  const g=GL[G.glass];
+  if(totMix()+1>g.cap){S.st.overflow++;save();msg('¡Se rebalsa! Ese vaso no da para más.');SND.fail();spill();checkAch();return}
+  G.mix[id]=(G.mix[id]||0)+1;S.used[id]=1;
+  if(G.method){G.method=null;G.frothy=false;G.frozen=false;showLiquid()}
+  enqueue(id);renderMix();updChips();save();
+}
+function spill(){const top=glassTop();for(let k=0;k<8;k++){const d=new THREE.Mesh(new THREE.SphereGeometry(.02,6,4),new THREE.MeshStandardMaterial({color:mixColor(VIS)}));d.position.set(GX,top,GZ);scene.add(d);const vx=(Math.random()-.5)*.8,vz=Math.random()*.4;tween(.6,p=>{d.position.set(GX+vx*p,top+Math.sin(p*Math.PI)*.12-p*.4,GZ+vz*p)}).then(()=>{scene.remove(d);d.geometry.dispose()})}}
+async function setGlass(id){
+  if(G.lock||id===G.glass)return;await idle();
+  if(totMix()>GL[id].cap){msg('Lo que serviste no entra en ese vaso.');return}
+  G.lock=true;await tween(.18,p=>glassG.scale.setScalar(GS*(1-p*.9)));
+  G.glass=id;buildGlass(id);clearGarnish();showLiquid();
+  await tween(.3,p=>glassG.scale.setScalar(GS*(.1+.9*easeBack(p))));G.lock=false;renderMix();SND.pop();
+}
+async function doMethod(m){
+  if(G.lock)return;await idle();
+  if(!totMix()){msg('Primero serví algo en el vaso.');return}
+  G.lock=true;const col=mixColor(VIS);
+  if(m==='b'){S.st.b++;await methodShake(col)}
+  else if(m==='r'){S.st.r++;await methodStir()}
+  else{S.st.l++;await methodBlend(col)}
+  G.method=m;G.frothy=m==='b'&&!!(G.mix.cla||G.mix.cre||G.mix.cco);G.frozen=m==='l';showLiquid();
+  G.lock=false;renderMix();save();checkAch();
+}
+async function drain(d){const f=sumMix(VIS)/GL[G.glass].cap;await tween(d,p=>renderLiquid(VIS,f*(1-p)))}
+async function refill(d){const f=sumMix(VIS)/GL[G.glass].cap;await tween(d,p=>renderLiquid(VIS,f*p))}
+async function methodShake(col){
+  const top=glassTop();shaker.visible=true;shaker.rotation.set(0,0,0);const p0=new V3(GX+.6,GY,GZ-.1);shaker.position.copy(p0);shaker.scale.setScalar(.01);
+  await tween(.25,p=>shaker.scale.setScalar(easeBack(p)));await drain(.3);
+  SND.shake();await tween(1.1,p=>{shaker.position.set(p0.x,GY+.35+Math.sin(p*Math.PI*10)*.12,p0.z);shaker.rotation.z=Math.sin(p*Math.PI*10)*.35});
+  const pp=new V3(GX+.28,top+.12,GZ);await tween(.3,p=>{shaker.position.lerpVectors(new V3(p0.x,GY+.35,p0.z),pp,ease(p));shaker.rotation.z=2.1*ease(p)});
+  stream.material.color.copy(col);stream.visible=true;SND.pour();
+  await tween(.45,p=>{const e=renderLiquid(VIS,sumMix(VIS)/GL[G.glass].cap*p);const mouthY=pp.y+.18,ly=GY+liqTopLocal*GS,len=Math.max(.02,mouthY-ly);stream.scale.set(1,len,1);stream.position.set(GX+.04,ly+len/2,GZ)});
+  stream.visible=false;await tween(.25,p=>{shaker.rotation.z=2.1*(1-p);shaker.scale.setScalar(1-p)});shaker.visible=false;
+}
+async function methodStir(){
+  const top=GL[G.glass].o[GL[G.glass].o.length-1][1];spoon.visible=true;SND.stir();
+  const r=Math.min(.05,radAt(GL[G.glass].i,liqTopLocal)*.4);
+  await tween(1,p=>{const a=p*Math.PI*6;spoon.position.set(Math.cos(a)*r,Math.max(GL[G.glass].i[0][1]+.01,liqTopLocal-.12),Math.sin(a)*r);spoon.rotation.set(Math.sin(a)*.15,0,-.18+Math.cos(a)*.1);spoon.scale.setScalar(Math.min(1,p*6,(1-p)*6+.01))});
+  spoon.visible=false;
+}
+async function methodBlend(col){
+  const p0=new V3(GX+.62,GY,GZ-.15);blender.position.copy(p0);blender.rotation.set(0,0,0);blender.visible=true;blendLiqM.color.copy(col).lerp(new THREE.Color('#fff'),.25);blender.scale.setScalar(.01);
+  await tween(.25,p=>blender.scale.setScalar(easeBack(p)));await drain(.3);SND.blend();
+  await tween(1.2,p=>{blender.position.x=p0.x+Math.sin(p*90)*.012;blender.rotation.y=Math.sin(p*70)*.04;blender.getObjectByName('lq').rotation.y=p*40});
+  blender.position.copy(p0);G.frozen=true;await refill(.45);
+  await tween(.25,p=>blender.scale.setScalar(1-p));blender.visible=false;
+}
+async function emptyGlass(){
+  if(G.lock)return;await idle();if(!totMix()&&!G.method)return;G.lock=true;
+  await drain(.35);G.mix={};VIS={};G.method=null;G.frothy=G.frozen=false;clearGarnish();showLiquid();G.lock=false;renderMix();updChips();
+}
+
+/* ---------- guarnición ---------- */
+function clearGarnish(){while(garn.children.length){const c=garn.children.pop();c.traverse(o=>o.geometry&&o.geometry.dispose())}}
+function addGarnish(r){
+  clearGarnish();if(!r||r.special)return;const g=GL[G.glass],o=g.o,rimY=o[o.length-1][1],rimR=o[o.length-1][0];const I=r.ings;
+  const wheel=(color,ang)=>{const w=new THREE.Group();const m=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.012,20),new THREE.MeshStandardMaterial({color,roughness:.6}));m.rotation.x=Math.PI/2;const pith=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.014,20),new THREE.MeshStandardMaterial({color:new THREE.Color(color).lerp(new THREE.Color('#fff'),.55),roughness:.8}));pith.rotation.x=Math.PI/2;w.add(m,pith);w.position.set(Math.cos(ang)*rimR,rimY+.02,Math.sin(ang)*rimR);w.rotation.y=-ang+Math.PI/2;garn.add(w)};
+  if(G.glass!=='ta'&&G.glass!=='sh'&&G.glass!=='pi'){
+    if(I.jlm)wheel('#7cc23a',.3);else if(I.jli)wheel('#f2dc3a',.3);else if(I.jna)wheel('#ff9a1f',.3);
+    if(I.gra||I.mar){const ch=new THREE.Mesh(new THREE.SphereGeometry(.028,12,10),new THREE.MeshStandardMaterial({color:'#b0122e',roughness:.3}));ch.position.set(-rimR*.4,liqTopLocal+.03,.0);const st=new THREE.Mesh(new THREE.CylinderGeometry(.003,.003,.08,5),new THREE.MeshStandardMaterial({color:'#4a7a2a'}));st.position.set(-rimR*.4+.01,liqTopLocal+.08,0);st.rotation.z=-.3;garn.add(ch,st)}
+    if(I.hmt){for(let k=0;k<4;k++){const l=new THREE.Mesh(new THREE.SphereGeometry(.03,8,6),new THREE.MeshStandardMaterial({color:'#2f9e44',roughness:.7}));l.scale.set(1,.25,.6);l.position.set(Math.cos(k*1.6)*.03,liqTopLocal+.02+k*.01,Math.sin(k*1.6)*.03);l.rotation.set(k,k*.7,0);garn.add(l)}}
+  }
+  if(['al','hu','cu','co'].includes(G.glass)&&(r.tot>=4||G.glass==='hu')){const s=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,rimY*1.05,8),new THREE.MeshStandardMaterial({color:['#e63946','#3a86ff','#ffb703','#2a9d8f'][Math.floor(Math.random()*4)]}));s.position.set(rimR*.35,rimY*.65,-.02);s.rotation.z=-.22;garn.add(s)}
+  if(G.glass==='hu'||r.c==='tro'&&G.glass!=='mt'){const u=new THREE.Group();const cn=new THREE.Mesh(new THREE.ConeGeometry(.11,.05,8,1,true),new THREE.MeshStandardMaterial({color:['#ff3b5c','#ffb703','#3a86ff'][Math.floor(Math.random()*3)],side:THREE.DoubleSide}));cn.position.y=.18;const st=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.2,5),new THREE.MeshStandardMaterial({color:'#fff'}));st.position.y=.09;u.add(cn,st);u.position.set(-rimR*.5,rimY-.02,0);u.rotation.z=.4;garn.add(u)}
+  if(G.glass==='ta'&&(I.cre||I.lec)){const fo=new THREE.Mesh(new THREE.SphereGeometry(radAt(g.i,liqTopLocal)*.9,20,10,0,Math.PI*2,0,Math.PI/2),frothM);fo.scale.y=.3;fo.position.y=liqTopLocal;garn.add(fo)}
+}
+
+/* ---------- romper vaso ---------- */
+async function breakGlass(){
+  G.lock=true;S.st.broken++;SND.brk();const shards=[];const col=GL[G.glass].mat?(GL[G.glass].mat==='cop'?'#c8733a':'#f4f1ea'):'#dff3ff';
+  glassG.visible=false;
+  for(let k=0;k<26;k++){const s=new THREE.Mesh(new THREE.TetrahedronGeometry(.03+Math.random()*.03),new THREE.MeshStandardMaterial({color:col,transparent:true,opacity:.7,roughness:.1}));s.position.set(GX+(Math.random()-.5)*.2,GY+.2+Math.random()*.4,GZ);s.userData.v=new V3((Math.random()-.5)*2.4,1+Math.random()*1.6,(Math.random()-.2)*1.8);scene.add(s);shards.push(s)}
+  await tween(1.1,p=>{shards.forEach(s=>{const v=s.userData.v;s.position.x+=v.x*.016;s.position.z+=v.z*.016;v.y-=.16;s.position.y=Math.max(1.0,s.position.y+v.y*.016);s.rotation.x+=.2;s.rotation.y+=.15;s.material.opacity=.7*(1-p)})});
+  shards.forEach(s=>{scene.remove(s);s.geometry.dispose()});
+  G.mix={};VIS={};G.method=null;G.frothy=G.frozen=false;clearGarnish();showLiquid();glassG.visible=true;glassG.scale.setScalar(.01);
+  await tween(.35,p=>glassG.scale.setScalar(GS*easeBack(p)));G.lock=false;renderMix();updChips();
+  toast(`<b>¡Manos de manteca!</b>`,'msg');save();checkAch();
+}
+
+/* ================= EVALUACIÓN ================= */
+function evaluate(){
+  const keys=Object.keys(G.mix).filter(k=>G.mix[k]>0),tot=totMix(),meth=G.method||'d';
+  if(!tot)return{r:RBY['aire-puro'],stars:3,err:0,mOk:true,gOk:true};
+  const set=keys.slice().sort().join();let best=null;
+  for(const r of REC){if(r.special||r.key!==set)continue;if(r.ev&&!xmasOn())continue;let err=0;for(const k of keys)err+=Math.abs(G.mix[k]/tot-r.ings[k]/r.tot);err/=2;
+    const mOk=r.m===meth,gOk=r.g==='*'||r.g===G.glass,sc=err+(mOk?0:.2)+(gOk?0:.15);if(!best||sc<best.sc)best={r,sc,err,mOk,gOk}}
+  if(best){let s=1;if(best.err<=.12)s++;if(best.mOk&&best.gOk)s++;return{r:best.r,stars:s,err:best.err,mOk:best.mOk,gOk:best.gOk}}
+  if(keys.length>=8)return{r:RBY['licuado-del-caos'],stars:3,err:0,mOk:true,gOk:true};
+  const iv=S.inv[mixSig(G.mix)];if(iv)return{fail:true,inv:iv};
+  let nb=null;for(const r of NORMAL){const rk=Object.keys(r.ings),inter=rk.filter(k=>G.mix[k]).length,j=inter/new Set(rk.concat(keys)).size;if(!nb||j>nb.j)nb={r,j,miss:rk.filter(k=>!G.mix[k]),extra:keys.filter(k=>!r.ings[k])}}
+  return{fail:true,near:nb&&nb.j>=.34?nb:null};
+}
+const recLine=r=>r.special?'':`<div class="rcp">${esc(r.g==='*'?'Cualquier vaso':GL[r.g].n)} · ${METH[r.m]}<br>${Object.entries(r.ings).map(([k,v])=>`${v} ${esc(ING[k].n)}`).join(' · ')}</div>`;
+
+async function serve(){
+  if(G.lock)return;await idle();G.lock=true;
+  const res=evaluate();S.st.served++;S.gl[G.glass]=1;
+  let isNew=false,tip=0,orderOk=null,dailyBonus=0,vipFail=false,storyMsg=null;
+  if(!res.fail){const r=res.r;const prev=S.disc[r.id]||0;isNew=!prev;S.disc[r.id]=Math.max(prev,res.stars);
+    if(r.id==='martini'&&G.method==='b')S.st.bond=1;
+    if(r.id==='vaso-de-agua'||r.id==='agua-bendita')S.st.water=1;
+    if(r.id===dailyRec().id&&res.stars===3&&!S.daily[today()]){S.daily[today()]=1;S.coins+=100;dailyBonus=100}
+    addGarnish(r);SND.ok();
+  }else if(res.inv){SND.ok()}else{S.st.fails++;SND.fail()}
+  if(isPed()&&G.order){const o=G.order;clearInterval(o.iv);const secs=(performance.now()-o.t0)/1000;orderOk=!res.fail&&res.r.id===o.r.id;S.st.cust++;if(G.mode==='car')CAR.served++;
+    if(orderOk&&o.type==='vip'&&res.stars<3){orderOk=false;vipFail=true}
+    if(orderOk){const tf=Math.max(.5,1.5-secs/o.lim),mult=(o.type==='vip'?3:o.type==='apu'?2:o.type==='story'?1.5:1)*(happyOn()?2:1)*(o.flair||1);tip=Math.round((20+o.r.tot*8+Object.keys(o.r.ings).length*10)*(res.stars/3)*tf*(o.peek?.5:1)*mult);S.coins+=tip;if(o.type==='vip')S.st.vip++;if(G.mode==='car'){CAR.ok++;if(res.stars===3)CAR.perfect++}
+      if(o.type==='story'){const c=CHARS.find(x=>x.id===o.ch),chp=S.story[c.id]||0;storyMsg={n:c.n,t:c.thx[chp]};S.story[c.id]=chp+1;if(chp+1>=c.fav.length){S.rev[c.reward]=1;S.coins+=200;storyMsg.reward=1}}S.st.earned+=tip;if(!o.peek)S.st.nopeek++;if(secs<10)S.st.fast=1;
+      if(res.stars===3){S.st.perfect++;S.st.streak++;S.st.streakMax=Math.max(S.st.streakMax,S.st.streak);if(S.st.streak%3===0&&!happyOn()){G.happyUntil=performance.now()+60000;S.st.happy=1;setTimeout(()=>{toast('<b>¡Happy hour! Propinas x2 durante 60 segundos.</b>','msg',3500);SND.tro()},1200)}}else S.st.streak=0;custReact(true)}
+    else{S.st.streak=0;custReact(false)}
+    G.order=null;$('#order').style.display='none'}
+  save();renderTop();
+  const st0=glassG.position.clone();
+  await tween(.8,p=>{const e=ease(p);glassG.position.set(st0.x,st0.y+Math.sin(e*Math.PI)*.12,st0.z+e*.2);glassHold.rotation.y=e*Math.PI*2});
+  glassHold.rotation.y=0;
+  showResult(res,isNew,orderOk,tip,{dailyBonus,vipFail,story:storyMsg});renderHud();
+  if(tip||dailyBonus)SND.coin();
+  checkAch();
+}
+function showResult(res,isNew,orderOk,tip,ex={}){
+  let h='';
+  if(res.inv){h=`<div class="bd"><span class="s">Tu invento</span></div><h2>${esc(res.inv.n)}</h2><p>Esta mezcla la inventaste vos. Está guardada en Mis inventos, en el recetario.</p>`}
+  else if(res.fail){
+    h=`<div class="bd"><span class="s">Mezcla desconocida</span></div><h2>Hmm…</h2><p>Esto no figura en ningún recetario (todavía).</p>`;
+    if(res.near){const n=res.near;h+=`<p>Se parece a${/^[aeiouáéíóú]/i.test(n.r.n)?'':''} <b>${S.disc[n.r.id]?esc(n.r.n):'algo que todavía no descubriste'}</b>.</p>`;
+      if(n.miss.length)h+=`<p>Le falta: <b>${n.miss.length===1?esc(ING[n.miss[0]].n):n.miss.length+' ingredientes'}</b></p>`;
+      if(n.extra.length)h+=`<p>Le sobra: <b>${n.extra.map(k=>esc(ING[k].n)).join(', ')}</b></p>`}
+    h+=invForm();
+  }else{const r=res.r;
+    h=`<div class="bd">${isNew?'<span>¡Nueva!</span>':''}${r.sec?'<span class="s">Secreta</span>':''}${!r.alc&&!r.special?'<span style="background:#1f8a55">Sin alcohol</span>':''}</div><h2>${esc(r.n)}</h2>${starsHTML(res.stars)}<p>${esc(r.d)}</p>`;
+    const tips=[];if(res.err>.12)tips.push('las proporciones');if(!res.mOk)tips.push('el método');if(!res.gOk)tips.push('el vaso');
+    if(tips.length)h+=`<p><b>Para las 3 estrellas revisá ${tips.join(', ').replace(/, ([^,]*)$/,' y $1')}.</b></p>`;
+    h+=recLine(r);
+  }
+  if(orderOk!==null)h+=orderOk?`<div class="tip">+$${tip} de propina${happyOn()?' (happy hour)':''}</div>`:ex.vipFail?`<p><b>El cliente VIP esperaba 3 estrellas y se fue sin pagar.</b></p>`:`<p><b>El cliente quería otra cosa y se fue enojado.</b></p>`;
+  if(ex.story)h+=`<p class="say2"><b>${esc(ex.story.n)}:</b> “${esc(ex.story.t)}”</p>${ex.story.reward?'<div class="tip">Receta secreta revelada en el recetario + $200</div>':''}`;
+  if(ex.dailyBonus)h+=`<div class="tip">+$100 por el trago del día</div>`;
+  h+=`<div class="bt"><button id="rNext" class="a">${isPed()?'Siguiente cliente':'Otro trago'}</button></div>`;
+  $('#res').innerHTML=h;$('#ovRes').classList.add('on');$('#rNext').focus();
+  $('#rNext').onclick=nextRound;
+  const ib=$('#invSave');if(ib){ib.onclick=saveInv;$('#invName').onkeydown=e=>{if(e.key==='Enter')saveInv()}}
+}
+async function nextRound(){
+  $('#ovRes').classList.remove('on');
+  await tween(.25,p=>glassG.scale.setScalar(GS*(1-p*.95)));
+  glassG.position.set(GX,GY,GZ);G.mix={};VIS={};G.method=null;G.frothy=G.frozen=false;clearGarnish();showLiquid();
+  await tween(.3,p=>glassG.scale.setScalar(GS*(.05+.95*easeBack(p))));
+  G.lock=false;renderMix();updChips();renderDaily();
+  if(goldUnlocked()&&!S.st.goldSeen){S.st.goldSeen=1;save();toast('<b>Algo brilla en el estante de licores…</b>','msg',3500);if(curCat==='l'){layoutShelf(true);renderChips()}}
+  if(isPed())nextCust();
+}
+
+/* ================= PEDIDOS ================= */
+function custX(){const z=1.95,d=cam.position.z-z;const hw=Math.tan(THREE.MathUtils.degToRad(cam.fov/2))*cam.aspect*d;return -Math.min(2.4,hw*.74)}
+async function newCustomer(){
+  if(!isPed())return;
+  if(cust){const c=cust;cust=null;await tween(.4,p=>{c.position.y=.72-p*1.8}).then(()=>scene.remove(c))}
+  if(!isPed()||G.order)return;
+  const car=G.mode==='car'&&CAR.lvl!=null?LEVELS[CAR.lvl]:null;
+  let type='n',ch=null;
+  const open=CHARS.filter(c=>(S.story[c.id]||0)<c.fav.length&&c.id!==G.lastChar);
+  if(open.length&&Math.random()<.28){ch=open[Math.floor(Math.random()*open.length)];type='story';G.lastChar=ch.id}
+  else{const roll=Math.random();type=roll<.15?'vip':roll<.32?'apu':'n'}
+  cust=makeCustomer(type==='vip'||!!ch,ch&&ch.look);
+  if(type==='vip'){const gm=new THREE.MeshStandardMaterial({color:'#f2c14e',metalness:1,roughness:.25});const hat=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.24,18),gm);hat.position.y=1.12;const brim=new THREE.Mesh(new THREE.CylinderGeometry(.26,.26,.02,20),gm);brim.position.y=1.0;cust.add(hat,brim)}
+  const x=custX();cust.position.set(x,-1,1.95);cust.rotation.y=Math.atan2(GX-x,.8)*.9;cust.scale.setScalar(.95);scene.add(cust);
+  const me=cust;await tween(.5,p=>{me.position.y=-1+1.72*easeBack(p)});
+  if(!isPed()||cust!==me)return;
+  let r;
+  if(ch)r=RBY[ch.fav[S.story[ch.id]||0]];
+  else{let pool;
+    if(car)pool=NORMAL.filter(q=>{const n=Object.keys(q.ings).length;return n<=car.maxIng&&n>=car.minIng&&q.id!=='vaso-de-agua'});
+    else{const disc=NORMAL.filter(q=>S.disc[q.id]);pool=disc.length>=6&&Math.random()<.55?disc:NORMAL.filter(q=>q.id!=='vaso-de-agua');if(xmasOn()&&Math.random()<.2)pool=EVENT}
+    r=pool[Math.floor(Math.random()*pool.length)]}
+  const lim=Math.round((35+Object.keys(r.ings).length*7)*(type==='apu'?.55:type==='story'?1.3:1)*(car?car.tm:1));
+  G.order={r,t0:performance.now(),lim,peek:false,name:ch?ch.n:cust.userData.name,type,ch:ch?ch.id:null,say:ch?ch.lines[S.story[ch.id]||0]:null};
+  renderOrder();renderHud();
+  G.order.iv=setInterval(tickOrder,200);
+}
+function nextCust(){if(G.mode==='car'&&CAR.lvl!=null&&CAR.served>=LEVELS[CAR.lvl].k){endShift();return}newCustomer()}
+function renderOrder(){const o=G.order;if(!o)return;const el=$('#order');el.style.display='block';
+  el.innerHTML=`<small>${esc(o.name)} ${o.say?'dice':'pide'}:</small>${o.say?`<p class="say">“${esc(o.say)}”</p>`:''}<h3>${esc(o.r.n)}</h3>${o.type==='story'?'<span class="otag vip">Cliente habitual · propina x1,5</span>':''}${o.flair?`<span class="otag">Flair x${String(o.flair).replace('.',',')}</span>`:''}${o.type==='vip'?'<span class="otag vip">VIP · exige 3 estrellas · propina x3</span>':o.type==='apu'?'<span class="otag">Apurado · propina x2</span>':''}<span id="ohh" class="otag hh" style="display:none">Happy hour x2</span><div class="tm"><i id="otm"></i></div><div class="row"><span id="otl"></span>${o.peek?'':'<button id="oPeek">Ver receta</button>'}</div>${o.peek?`<div class="rec">${esc(o.r.g==='*'?'Cualquier vaso':GL[o.r.g].n)} · ${METH[o.r.m]}<br>${Object.entries(o.r.ings).map(([k,v])=>`${v} ${esc(ING[k].n)}`).join(' · ')}</div>`:''}`;
+  const pk=$('#oPeek');if(pk)pk.onclick=()=>{o.peek=true;renderOrder()};tickOrder()}
+function tickOrder(){const o=G.order;if(!o)return;const left=Math.max(0,o.lim-(performance.now()-o.t0)/1000);const f=left/o.lim;const b=$('#otm');if(b){b.style.width=(f*100)+'%';b.style.background=f>.5?'#2fa36b':f>.2?'#e8a317':'#d62839'}const hh=$('#ohh');if(hh)hh.style.display=happyOn()?'inline-block':'none';const l=$('#otl');if(l)l.textContent=Math.ceil(left)+' s'+(o.peek?' · propina a la mitad':'');
+  if(left<=0&&!G.lock){clearInterval(o.iv);G.order=null;$('#order').style.display='none';S.st.streak=0;S.st.cust++;if(G.mode==='car')CAR.served++;renderHud();save();msg(o.name+' se cansó de esperar y se fue.');custReact(false);setTimeout(async()=>{await emptyGlass();nextCust()},900)}}
+function custReact(ok){const c=cust;if(!c)return;const y0=c.position.y,x0=c.position.x;c.userData.mouth.rotation.z=ok?Math.PI:0;c.userData.mouth.position.y=ok?.78:.74;
+  if(ok)tween(.6,p=>{c.position.y=y0+Math.abs(Math.sin(p*Math.PI*2))*.15});else tween(.6,p=>{c.position.x=x0+Math.sin(p*Math.PI*8)*.04})}
+function setMode(m,lvl){
+  if(G.lock)return;const prev=G.mode;
+  if(G.order){clearInterval(G.order.iv);G.order=null}$('#order').style.display='none';
+  if(cust){const c=cust;cust=null;tween(.4,p=>{c.position.y=.72-p*1.8}).then(()=>scene.remove(c))}
+  if(prev==='car'&&m!=='car'){CAR.lvl=null;clearTheme()}
+  G.mode=m;['libre','ped','car'].forEach(k=>$('#m'+{libre:'Libre',ped:'Ped',car:'Car'}[k]).classList.toggle('on',k===m));
+  renderDaily();renderHud();
+  if(m==='ped'){msg('¡Abrimos! Prepará lo que te pidan.');setTimeout(newCustomer,450)}
+  if(m==='car')startShift(lvl||0);
+}
+
+
+/* ================= TROFEOS ================= */
+const nDisc=()=>NORMAL.filter(r=>S.disc[r.id]).length;
+const n3=()=>REC.filter(r=>S.disc[r.id]===3).length;
+const nSec=()=>SECRETS.filter(r=>S.disc[r.id]).length;
+const catDone=c=>{const l=NORMAL.filter(r=>r.c===c);return[l.filter(r=>S.disc[r.id]).length,l.length]};
+const usable=INGL.filter(i=>i.id!=='oro');
+const cnt=(a,b)=>[Math.min(a,b),b];
+const ACH=[
+ {id:'first',n:'Primer trago',d:'Serví tu primera bebida.',t:'b',p:()=>cnt(S.st.served,1)},
+ {id:'d10',n:'Aprendiz',d:'Descubrí 10 bebidas.',t:'b',p:()=>cnt(nDisc(),10)},
+ {id:'d25',n:'Barman',d:'Descubrí 25 bebidas.',t:'b',p:()=>cnt(nDisc(),25)},
+ {id:'d50',n:'Mixólogo',d:'Descubrí 50 bebidas.',t:'p',p:()=>cnt(nDisc(),50)},
+ {id:'d100',n:'Leyenda de la barra',d:'Descubrí 100 bebidas.',t:'o',p:()=>cnt(nDisc(),100)},
+ {id:'d150',n:'Enciclopedia líquida',d:'Descubrí 150 bebidas.',t:'o',p:()=>cnt(nDisc(),150)},
+ {id:'dall',n:'Recetario completo',d:'Descubrí todas las bebidas que no son secretas.',t:'o',p:()=>cnt(nDisc(),NORMAL.length)},
+ {id:'s1',n:'Perfección',d:'Prepará una bebida de 3 estrellas.',t:'b',p:()=>cnt(n3(),1)},
+ {id:'s25',n:'Pulso firme',d:'Conseguí 3 estrellas en 25 bebidas distintas.',t:'p',p:()=>cnt(n3(),25)},
+ {id:'s100',n:'Precisión suiza',d:'Conseguí 3 estrellas en 100 bebidas distintas.',t:'o',p:()=>cnt(n3(),100)},
+ {id:'cla',n:'Clásico entre clásicos',d:'Descubrí todos los clásicos.',t:'o',p:()=>catDone('cla')},
+ {id:'tro',n:'Isla tropical',d:'Descubrí todos los tropicales.',t:'p',p:()=>catDone('tro')},
+ {id:'lat',n:'Sabor latino',d:'Descubrí todos los latinoamericanos.',t:'p',p:()=>catDone('lat')},
+ {id:'bur',n:'Burbujas',d:'Descubrí todas las burbujas y vinos.',t:'p',p:()=>catDone('bur')},
+ {id:'cer',n:'Cervecero',d:'Descubrí todas las cervezas.',t:'p',p:()=>catDone('cer')},
+ {id:'sho',n:'Ronda de shots',d:'Descubrí todos los shots.',t:'p',p:()=>catDone('sho')},
+ {id:'cal',n:'Barista',d:'Descubrí todos los cafés y calientes.',t:'p',p:()=>catDone('cal')},
+ {id:'sin',n:'Conductor designado',d:'Descubrí todas las bebidas sin alcohol.',t:'p',p:()=>catDone('sin')},
+ {id:'fernet',n:'Fernandito de manual',d:'Prepará un Fernet con Coca de 3 estrellas.',t:'b',c:()=>S.disc['fernet-con-coca']===3},
+ {id:'bond',n:'Agitado, no revuelto',d:'Prepará un Martini batido.',t:'b',h:1,c:()=>!!S.st.bond},
+ {id:'water',n:'Hidratación',d:'Serví un vaso de agua.',t:'b',c:()=>!!S.st.water},
+ {id:'shake',n:'Brazo de acero',d:'Batí 50 veces.',t:'p',p:()=>cnt(S.st.b,50)},
+ {id:'stir',n:'Cuchara de plata',d:'Revolvé 25 veces.',t:'b',p:()=>cnt(S.st.r,25)},
+ {id:'blend',n:'Licuadora humana',d:'Licuá 10 veces.',t:'b',p:()=>cnt(S.st.l,10)},
+ {id:'ing',n:'Inventario completo',d:'Usá todos los ingredientes al menos una vez.',t:'o',p:()=>cnt(usable.filter(i=>S.used[i.id]).length,usable.length)},
+ {id:'glass',n:'Coleccionista de cristal',d:'Serví en los 11 tipos de vaso.',t:'b',p:()=>cnt(Object.keys(S.gl).length,11)},
+ {id:'big',n:'Más es más',d:'Descubrí una bebida de 6 o más ingredientes.',t:'b',c:()=>REC.some(r=>S.disc[r.id]&&Object.keys(r.ings).length>=6)},
+ {id:'fail',n:'Científico loco',d:'Inventá 25 mezclas que no existen.',t:'b',p:()=>cnt(S.st.fails,25)},
+ {id:'over',n:'Se rebalsó',d:'Intentá llenar un vaso de más.',t:'b',h:1,c:()=>S.st.overflow>0},
+ {id:'broke',n:'Manos de manteca',d:'Rompé un vaso.',t:'b',h:1,c:()=>S.st.broken>0},
+ {id:'bell',n:'Ding ding ding',d:'Tocá la campana 10 veces.',t:'b',h:1,p:()=>cnt(S.st.bell,10)},
+ {id:'cat',n:'Amigo felino',d:'Acariciá al gato 5 veces.',t:'b',h:1,p:()=>cnt(S.st.cat,5)},
+ {id:'night',n:'Después de hora',d:'Encendé el modo noche.',t:'b',h:1,c:()=>S.st.night>0},
+ {id:'rev',n:'Spoiler',d:'Revelá una receta en el recetario.',t:'b',c:()=>S.st.reveal>0},
+ {id:'sec1',n:'Curioso',d:'Descubrí una bebida secreta.',t:'b',p:()=>cnt(nSec(),1)},
+ {id:'sec5',n:'Explorador',d:'Descubrí 5 bebidas secretas.',t:'p',p:()=>cnt(nSec(),5)},
+ {id:'secall',n:'Alquimista',d:'Descubrí todas las bebidas secretas.',t:'o',p:()=>cnt(nSec(),SECRETS.length)},
+ {id:'gold',n:'Toque de oro',d:'Prepará el Elixir del bartender.',t:'o',h:1,c:()=>!!S.disc['elixir-del-bartender']},
+ {id:'xmas',n:'Brindis de fin de año',d:'Descubrí Ananá Fizz, Sidra y Vino caliente.',t:'b',c:()=>['anana-fizz','sidra','vino-caliente'].every(i=>S.disc[i])},
+ {id:'c1',n:'Abrimos',d:'Atendé a tu primer cliente.',t:'b',p:()=>cnt(S.st.cust,1)},
+ {id:'c10',n:'Hora pico',d:'Atendé a 10 clientes.',t:'b',p:()=>cnt(S.st.cust,10)},
+ {id:'c50',n:'Bar lleno',d:'Atendé a 50 clientes.',t:'p',p:()=>cnt(S.st.cust,50)},
+ {id:'c150',n:'Institución del barrio',d:'Atendé a 150 clientes.',t:'o',p:()=>cnt(S.st.cust,150)},
+ {id:'st5',n:'Racha',d:'5 pedidos perfectos seguidos.',t:'p',p:()=>cnt(S.st.streakMax,5)},
+ {id:'st15',n:'Imparable',d:'15 pedidos perfectos seguidos.',t:'o',p:()=>cnt(S.st.streakMax,15)},
+ {id:'m1k',n:'Buena propina',d:'Ganá $1.000 en propinas.',t:'b',p:()=>cnt(S.st.earned,1000)},
+ {id:'m10k',n:'Bolsillo lleno',d:'Ganá $10.000 en propinas.',t:'p',p:()=>cnt(S.st.earned,10000)},
+ {id:'mem',n:'Memoria de elefante',d:'Acertá 25 pedidos sin ver la receta.',t:'p',p:()=>cnt(S.st.nopeek,25)},
+ {id:'fast',n:'Rayo',d:'Acertá un pedido en menos de 10 segundos.',t:'b',c:()=>!!S.st.fast},
+ {id:'shop1',n:'Primera compra',d:'Comprá algo en la tienda.',t:'b',c:()=>Object.keys(S.own).length>0},
+ {id:'shopall',n:'Decorador de interiores',d:'Comprá todo lo de la tienda.',t:'o',p:()=>cnt(Object.keys(S.own).length,SHOP.length)},
+ {id:'day1',n:'Trago del día',d:'Completá un trago del día con 3 estrellas.',t:'b',p:()=>cnt(Object.keys(S.daily).length,1)},
+ {id:'day7',n:'Fiel a la barra',d:'Completá el trago del día en 7 días distintos.',t:'p',p:()=>cnt(Object.keys(S.daily).length,7)},
+ {id:'vip',n:'Atención VIP',d:'Dejá conformes a 5 clientes VIP.',t:'p',p:()=>cnt(S.st.vip,5)},
+ {id:'happy',n:'Happy hour',d:'Encadená 3 pedidos perfectos para activar la happy hour.',t:'b',c:()=>!!S.st.happy},
+ {id:'inv1',n:'Inventor',d:'Guardá tu primer invento.',t:'b',p:()=>cnt(Object.keys(S.inv).length,1)},
+ {id:'inv10',n:'Chef creativo',d:'Guardá 10 inventos.',t:'p',p:()=>cnt(Object.keys(S.inv).length,10)},
+ {id:'dj',n:'DJ de la casa',d:'Cambiá la música de la radio 5 veces.',t:'b',h:1,p:()=>cnt(S.st.dj,5)},
+ {id:'car1',n:'Primer turno',d:'Pasá el nivel 1 del modo Carrera.',t:'b',c:()=>!!S.car.st[0]},
+ {id:'car3',n:'Dueño de la noche',d:'Pasá el nivel 3 del modo Carrera.',t:'p',c:()=>!!S.car.st[2]},
+ {id:'car5',n:'Bartender galáctico',d:'Pasá el nivel 5 del modo Carrera.',t:'o',c:()=>!!S.car.st[4]},
+ {id:'carall',n:'Carrera perfecta',d:'Conseguí 3 estrellas en todos los niveles de Carrera.',t:'o',p:()=>cnt(LEVELS.filter((l,i)=>S.car.st[i]===3).length,LEVELS.length)},
+ {id:'tano',n:'Amigo del Tano',d:'Terminá la historia de El Tano.',t:'b',p:()=>cnt(S.story.tano||0,4)},
+ {id:'rosa',n:'El nieto favorito',d:'Terminá la historia de Doña Rosa.',t:'b',p:()=>cnt(S.story.rosa||0,4)},
+ {id:'capi',n:'Grumete de confianza',d:'Terminá la historia de El Capitán.',t:'b',p:()=>cnt(S.story.capi||0,4)},
+ {id:'djr',n:'Fan del DJ',d:'Terminá la historia de DJ Ramiro.',t:'b',p:()=>cnt(S.story.dj||0,4)},
+ {id:'story',n:'Confidente del barrio',d:'Terminá las historias de todos los clientes habituales.',t:'o',p:()=>cnt(CHARS.filter(c=>(S.story[c.id]||0)>=c.fav.length).length,CHARS.length)},
+ {id:'fl1',n:'Malabarista',d:'Completá un flair sin que se te caiga la coctelera.',t:'b',p:()=>cnt(S.st.flair||0,1)},
+ {id:'flp',n:'Manos mágicas',d:'Hacé un flair con 3 atrapadas perfectas.',t:'p',c:()=>!!S.st.flairP},
+ {id:'fl20',n:'Show de barra',d:'Completá 20 flairs.',t:'p',p:()=>cnt(S.st.flair||0,20)},
+ {id:'navall',n:'Espíritu navideño',d:'Descubrí todos los tragos de Navidad (evento del 20/12 al 6/1).',t:'o',ev:1,p:()=>cnt(EVENT.filter(r=>S.disc[r.id]).length,EVENT.length)},
+ {id:'gift',n:'¡Jo jo jo!',d:'Abrí un regalo del arbolito (evento del 20/12 al 6/1).',t:'b',ev:1,c:()=>(S.st.gifts||0)>0},
+ {id:'plat',n:'Dios del bar',d:'Conseguí todos los demás trofeos (los del evento de Navidad no cuentan).',t:'pl',c:()=>ACH.every(a=>a.id==='plat'||a.ev||S.ach[a.id])}
+];
+const achDone=a=>a.c?a.c():(()=>{const [x,y]=a.p();return x>=y})();
+const TNAME={b:'Bronce',p:'Plata',o:'Oro',pl:'Platino'};
+function checkAch(){
+  let got=[];for(const a of ACH){if(S.ach[a.id])continue;if(a.id==='plat')continue;if(achDone(a)){S.ach[a.id]=Date.now();got.push(a)}}
+  const pl=ACH.find(a=>a.id==='plat');if(!S.ach.plat&&achDone(pl)){S.ach.plat=Date.now();got.push(pl)}
+  got.forEach((a,k)=>setTimeout(()=>{toast(`${cupSVG(a.t)}<div><small>Trofeo de ${TNAME[a.t].toLowerCase()}</small><b>${esc(a.n)}</b></div>`,'',3200);SND.tro();if(a.id==='plat'){$('#platCup').outerHTML=cupSVG('pl').replace('<svg','<svg id="platCup"');setTimeout(()=>$('#ovPlat').classList.add('on'),900)}},k*900));
+  if(got.length){save();renderTop()}
+}
+function renderTro(){
+  const done=ACH.filter(a=>S.ach[a.id]).length;$('#troSum').textContent=`${done} de ${ACH.length} trofeos`;$('#troBar').style.width=(done/ACH.length*100)+'%';
+  $('#troHead').innerHTML=['pl','o','p','b'].map(t=>`<div>${ACH.filter(a=>a.t===t&&S.ach[a.id]).length}/${ACH.filter(a=>a.t===t).length}<small>${TNAME[t]}</small></div>`).join('');
+  const ord={pl:0,o:1,p:2,b:3};
+  $('#troList').innerHTML=ACH.slice().sort((a,b)=>(!!S.ach[b.id])-(!!S.ach[a.id])||ord[a.t]-ord[b.t]).map(a=>{const ok=!!S.ach[a.id],hid=a.h&&!ok;const pr=a.p&&!ok?a.p():null;
+    return `<div class="tr${ok?'':' lk'}">${cupSVG(a.t)}<div><b>${hid?'Trofeo oculto':esc(a.n)}</b><p>${hid?'Seguí explorando la barra…':esc(a.d)}</p></div>${pr?`<span class="pg">${pr[0].toLocaleString('es-AR')}/${pr[1].toLocaleString('es-AR')}</span>`:''}</div>`}).join('');
+}
+
+/* ================= RECETARIO ================= */
+let bookFil='all';
+const FILS=Object.assign({all:'Todas'},CATS,{inv:'Mis inventos'});
+function renderBook(){
+  const d=nDisc();$('#bookSum').textContent=`${d} de ${NORMAL.length} bebidas descubiertas · ${nSec()} de ${SECRETS.length} secretas`;$('#bookBar').style.width=(d/NORMAL.length*100)+'%';
+  $('#fil').innerHTML=Object.entries(FILS).map(([k,v])=>`<button data-f="${k}" class="${k===bookFil?'on':''}">${v}</button>`).join('');
+  if(bookFil==='inv'){const iv=Object.entries(S.inv);$('#list').innerHTML=iv.length?iv.map(([k,v])=>`<div class="rc op"><div class="t">${glassSVG(v.g)}<b>${esc(v.n)}</b><em>Invento</em></div><div class="dt"><div class="ig"><span>${esc(GL[v.g].n)}</span><span>${METH[v.m]}</span>${Object.entries(v.mix).map(([i,n])=>`<span><i style="background:${ING[i].c}"></i>${n} ${esc(ING[i].n)}</span>`).join('')}</div><span class="rv" data-del="${esc(k)}">Borrar</span></div></div>`).join(''):'<p class="sub">Todavía no inventaste nada. Cuando armes una mezcla que no existe, ponele nombre y guardala.</p>';return}
+  const q=slug($('#q').value||'');
+  const list=REC.filter(r=>(bookFil==='all'?!r.sec:r.c===bookFil)).filter(r=>{if(!q)return true;const known=S.disc[r.id]||S.rev[r.id];return slug(r.n).includes(q)&&(known||!r.sec)||(known&&Object.keys(r.ings).some(k=>slug(ING[k].n).includes(q)))});
+  $('#list').innerHTML=list.map(r=>{const s=S.disc[r.id]||0,rv=S.rev[r.id],known=s||rv;const nm=s||!r.sec?r.n:'???';
+    return `<button class="rc${s?'':' lk'}" data-r="${r.id}"><div class="t">${r.g==='*'?glassSVG('co'):glassSVG(r.g)}<b>${esc(nm)}</b>${!r.alc&&!r.special&&s?'<span class="tag na">0%</span>':''}${s?starsHTML(s):`<em>${known?'Revelada':r.sec?'Secreta':Object.keys(r.ings).length+' ingredientes'}</em>`}</div>
+    <div class="dt">${esc(r.sec&&!s?'Pista: '+r.d:r.d)}${known&&!r.special?`<div class="ig"><span>${esc(r.g==='*'?'Cualquier vaso':GL[r.g].n)}</span><span>${METH[r.m]}</span>${Object.entries(r.ings).map(([k,v])=>`<span><i style="background:${ING[k].c}"></i>${v} ${esc(ING[k].n)}</span>`).join('')}</div>`:''}${!known&&!r.sec?`<div class="ig"><span>${esc(GL[r.g]?GL[r.g].n:'Cualquier vaso')}</span><span>${METH[r.m]}</span></div><span class="rv" data-rev="${r.id}">Revelar receta · $30</span>`:''}</div></button>`}).join('')||'<p class="sub">No hay nada con ese nombre… todavía.</p>';
+}
+
+/* ================= EXTRAS: tienda, trago del día, inventos, radio ================= */
+const SHOP=[
+ {id:'wall-bordo',s:'wall',v:'bordo',n:'Pared bordó',p:150},
+ {id:'wall-azul',s:'wall',v:'azul',n:'Pared azul noche',p:200},
+ {id:'wall-madera',s:'wall',v:'madera',n:'Pared de madera',p:250},
+ {id:'bar-marmol',s:'bar',v:'marmol',n:'Barra de mármol',p:300},
+ {id:'bar-negra',s:'bar',v:'negra',n:'Barra negra y dorada',p:400},
+ {id:'luz-fria',s:'luz',v:'fria',n:'Luces frías',p:200},
+ {id:'luz-arcoiris',s:'luz',v:'arcoiris',n:'Luces arcoíris',p:600},
+ {id:'gato-mono',s:'gato',v:'mono',n:'Moño para el gato',p:100},
+ {id:'gato-gorro',s:'gato',v:'gorro',n:'Gorro navideño para el gato',p:150}
+];
+const DEF={wall:'verde',bar:'madera',luz:'calida',gato:'nada'},SLOTN={wall:'Paredes',bar:'Barra',luz:'Luces',gato:'Gato'};
+const happyOn=()=>!!G.happyUntil&&performance.now()<G.happyUntil;
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function dailyRec(){const k=today();let h=7;for(const c of k)h=(h*31+c.charCodeAt(0))>>>0;const pool=NORMAL.filter(r=>r.tot>1);return pool[h%pool.length]}
+function renderDaily(){const el=$('#daily');if(G.mode!=='libre'){el.style.display='none';return}
+  const r=dailyRec(),done=S.daily[today()],kn=S.disc[r.id]||S.rev[r.id];el.style.display='block';
+  const info=kn?(r.g==='*'?'Cualquier vaso':GL[r.g].n)+' · '+METH[r.m]+' · '+Object.entries(r.ings).map(([k,v])=>v+' '+ING[k].n).join(', '):r.d+' ('+(GL[r.g]?GL[r.g].n:'cualquier vaso')+', '+METH[r.m].toLowerCase()+')';
+  el.innerHTML=`<small>Trago del día</small><h3>${esc(r.n)}</h3>${done?'<p>¡Hecho! Mañana hay otro.</p>':`<p>Con 3 estrellas: +$100</p><button id="dHint">${kn?'Ver receta':'Pista'}</button><p id="dTxt" hidden>${esc(info)}</p>`}`;
+  const b=$('#dHint');if(b)b.onclick=()=>{$('#dTxt').hidden=!$('#dTxt').hidden}}
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+function mixSig(m){const ks=Object.keys(m).filter(k=>m[k]).sort();const g=ks.reduce((x,k)=>gcd(x,m[k]),0)||1;return ks.map(k=>k+':'+m[k]/g).join(',')}
+function invForm(){return totMix()?'<p><b>¿Querés bautizarlo?</b></p><div class="invf"><input id="invName" maxlength="24" placeholder="Nombre de tu invento" autocomplete="off"><button id="invSave">Guardar</button></div>':''}
+function saveInv(){const n=($('#invName').value||'').trim();if(!n){msg('Ponele un nombre a tu invento.');return}
+  S.inv[mixSig(G.mix)]={n:n.slice(0,24),mix:Object.assign({},G.mix),g:G.glass,m:G.method||'d'};save();
+  const f=$('.invf');if(f)f.outerHTML='<p><b>¡Guardado en Mis inventos!</b></p>';SND.ok();checkAch()}
+function renderShop(){
+  $('#shopSum').textContent=`Tenés $${S.coins.toLocaleString('es-AR')}. Ganá más con las propinas del modo Pedidos y el trago del día.`;
+  $('#shopList').innerHTML=Object.keys(SLOTN).map(sl=>`<h3 class="sl">${SLOTN[sl]}</h3><div class="sg">${[{id:'def-'+sl,s:sl,v:DEF[sl],n:'Original',p:0}].concat(SHOP.filter(i=>i.s===sl)).map(i=>{const own=!i.p||S.own[i.id],on=(S.eq[sl]||DEF[sl])===i.v;return `<button class="si${on?' on':''}" data-sh="${i.id}"><b>${esc(i.n)}</b><span>${on?'Puesto':own?'Poner':'$'+i.p}</span></button>`}).join('')}</div>`).join('')}
+function shopClick(id){
+  const it=id.startsWith('def-')?{s:id.slice(4),v:DEF[id.slice(4)],p:0}:SHOP.find(i=>i.id===id);if(!it)return;
+  if(it.p&&!S.own[id]){if(S.coins<it.p){msg('Te faltan $'+(it.p-S.coins)+'. Juntalos atendiendo pedidos.');SND.fail();return}S.coins-=it.p;S.own[id]=1;SND.coin()}else SND.pop();
+  S.eq[it.s]=it.v;save();applyDeco();renderShop();renderTop();checkAch()}
+function marbleTex(){return cnv(256,256,(g,w,h)=>{g.fillStyle='#ece7df';g.fillRect(0,0,w,h);for(let i=0;i<14;i++){g.strokeStyle=`rgba(90,90,100,${.1+Math.random()*.25})`;g.lineWidth=.5+Math.random()*2;g.beginPath();let x=Math.random()*w,y=0;g.moveTo(x,y);while(y<h){x+=(Math.random()-.5)*40;y+=20;g.lineTo(x,y)}g.stroke()}})}
+function darkTex(){return cnv(256,256,(g,w,h)=>{g.fillStyle='#141414';g.fillRect(0,0,w,h);for(let i=0;i<40;i++){g.fillStyle=`rgba(242,193,78,${Math.random()*.25})`;g.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,1)}g.fillStyle='rgba(242,193,78,.6)';g.fillRect(0,h-6,w,3)})}
+function swapMap(mesh,t,keep){const old=mesh.material.map;if(old===t)return;if(old&&old!==keep)old.dispose();mesh.material.map=t;mesh.material.needsUpdate=true}
+function applyLuz(){if(S.night)return;const l=S.eq.luz;warm.color.set(l==='fria'?'#a8d4ff':'#ffb36b');shelfL.color.set(l==='fria'?'#d4e9ff':'#ffd9a0')}
+function applyDeco(){
+  const e=Object.assign({},DEF,S.eq);
+  swapMap(wall,e.wall==='bordo'?makeBrick(350,'#3a1c22'):e.wall==='azul'?makeBrick(225,'#1a2340'):e.wall==='madera'?woodTex('#4a2c18','25,12,6',[6,4]):brick,brick);
+  swapMap(counterTop,e.bar==='marmol'?marbleTex():e.bar==='negra'?darkTex():counterWood,counterWood);
+  counterTop.material.roughness=e.bar==='marmol'?.2:e.bar==='negra'?.15:.35;counterTop.material.metalness=e.bar==='negra'?.3:.05;
+  applyLuz();
+  while(catAcc.children.length)catAcc.remove(catAcc.children[0]);
+  const red=new THREE.MeshStandardMaterial({color:'#d62839',roughness:.6}),wht=new THREE.MeshStandardMaterial({color:'#fff',roughness:.9});
+  if(e.gato==='mono'){const a=new THREE.Mesh(new THREE.ConeGeometry(.035,.06,8),red);a.rotation.x=Math.PI/2;a.position.set(.13,.13,.07);const b=a.clone();b.rotation.x=-Math.PI/2;b.position.z=-.03;const c=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),red);c.position.set(.13,.13,.02);catAcc.add(a,b,c)}
+  if(e.gato==='gorro'){const cone=new THREE.Mesh(new THREE.ConeGeometry(.07,.16,16),red);cone.position.set(.17,.36,.02);cone.rotation.z=.25;const rim=new THREE.Mesh(new THREE.TorusGeometry(.068,.016,8,18),wht);rim.rotation.x=Math.PI/2;rim.position.set(.17,.285,.02);const tip=new THREE.Mesh(new THREE.SphereGeometry(.022,8,6),wht);tip.position.set(.15,.44,.02);catAcc.add(cone,rim,tip)}
+}
+const m2f=m=>440*Math.pow(2,(m-69)/12);
+const SONGS=[
+ {n:'Lounge',bpm:80,st:'lounge',ch:[[57,60,64,67],[50,57,60,65],[55,59,62,65],[52,55,59,64]],b:[45,38,43,40]},
+ {n:'Tango',bpm:118,st:'tango',ch:[[57,60,64],[52,56,59,62],[57,60,64],[50,53,57]],b:[45,40,45,38]},
+ {n:'Cumbia',bpm:96,st:'cumbia',ch:[[60,64,67],[55,59,62],[57,60,64],[53,57,60]],b:[48,43,45,41]}
+];
+const mus={s:-1,next:0,step:0};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function playStep(sg,st,dl,e){const bar=Math.floor(st/8)%4,s=st%8,ch=sg.ch[bar],bs=sg.b[bar];
+  if(sg.st==='lounge'){if(s===0)ch.forEach(n=>tone(m2f(n),e*8,'sine',.022,null,dl));if(s===0||s===3||s===6)tone(m2f(bs),e*2,'triangle',.07,null,dl);if(s%2)noise(.04,8000,1,.012,'highpass',dl);if((s===5||s===2)&&Math.random()<.6)tone(m2f(pick(ch)+12),e*2,'sine',.03,null,dl)}
+  else if(sg.st==='tango'){if([0,3,4,6].includes(s)){tone(m2f(bs),e*.9,'sawtooth',.035,null,dl);ch.forEach(n=>tone(m2f(n),e*.5,'triangle',.018,null,dl))}if((s===7||s===2||s===5)&&Math.random()<.8)tone(m2f(pick(ch)+12),e*.8,'square',.014,null,dl)}
+  else{if(s===0||s===4)tone(m2f(bs),e*1.6,'triangle',.08,null,dl);if(s===2||s===6)ch.forEach(n=>tone(m2f(n),e*.5,'square',.01,null,dl));noise(s%2?.05:.1,5000,2,s%2?.02:.035,'bandpass',dl);if(Math.random()<.35)tone(m2f(pick(ch)+12),e*.9,'triangle',.03,null,dl)}}
+setInterval(()=>{if(mus.s<0||!S.snd||!AC||AC.state!=='running')return;const sg=SONGS[mus.s],e=60/sg.bpm/2;if(mus.next<AC.currentTime)mus.next=AC.currentTime+.05;while(mus.next<AC.currentTime+.25){playStep(sg,mus.step,mus.next-AC.currentTime,e);mus.next+=e;mus.step++}},60);
+
+/* ================= CARRERA, HISTORIAS, FLAIR, NAVIDAD ================= */
+const isPed=()=>G.mode==='ped'||G.mode==='car';
+const LEVELS=[
+ {n:'Bar de barrio',d:'Tu primer laburo: tragos simples para los vecinos.',k:6,need:4,minIng:1,maxIng:2,tm:1,th:'barrio'},
+ {n:'Parador de playa',d:'Sol, arena, palmeras y tragos frutales.',k:8,need:6,minIng:1,maxIng:3,tm:.95,th:'playa'},
+ {n:'Boliche',d:'Bola de espejos, luces de colores y gente apurada.',k:10,need:7,minIng:2,maxIng:4,tm:.85,th:'boliche'},
+ {n:'Bar de hotel',d:'Mármol, araña de cristal y clientes que no perdonan.',k:10,need:8,minIng:2,maxIng:9,tm:.8,th:'hotel'},
+ {n:'Bar espacial',d:'El bar más lejano del universo. Solo para leyendas.',k:12,need:10,minIng:3,maxIng:9,tm:.7,th:'espacio'}
+];
+const CAR={lvl:null,served:0,ok:0,perfect:0};
+function renderHud(){const el=$('#carHud');if(G.mode!=='car'||CAR.lvl==null){el.style.display='none';return}const L=LEVELS[CAR.lvl];el.style.display='block';el.innerHTML=`<b>${CAR.lvl+1}. ${esc(L.n)}</b><br>Cliente ${Math.min(CAR.served+1,L.k)}/${L.k} · Aciertos ${CAR.ok}/${L.need}`}
+function placeFloat(){const h=$('#panel').offsetHeight+10;$('#carHud').style.bottom=h+'px';$('#flairBtn').style.bottom=h+'px'}
+function renderLvl(){$('#lvlList').innerHTML=LEVELS.map((L,i)=>{const lk=i>=S.car.un,st=S.car.st[i]||0;return `<button class="lv${lk?' lk':''}" data-l="${i}"><span class="n">${i+1}</span><div><b>${esc(L.n)}</b><p>${lk?'Bloqueado: pasá el nivel anterior.':esc(L.d)+' Meta: atendé '+L.k+' clientes y acertá '+L.need+'.'}</p></div>${st?starsHTML(st):''}</button>`}).join('')}
+function startShift(i){CAR.lvl=i;CAR.served=0;CAR.ok=0;CAR.perfect=0;applyTheme(LEVELS[i].th);renderHud();const L=LEVELS[i];toast(`<b>Nivel ${i+1}: ${esc(L.n)}. Atendé ${L.k} clientes y acertá al menos ${L.need}.</b>`,'msg',3800);setTimeout(()=>{if(G.mode==='car')newCustomer()},700)}
+function endShift(){const i=CAR.lvl,L=LEVELS[i];if(G.order){clearInterval(G.order.iv);G.order=null}$('#order').style.display='none';
+  const pass=CAR.ok>=L.need,st=!pass?0:CAR.perfect>=L.need?3:CAR.perfect>=Math.ceil(L.need/2)?2:1;let bonus=0;
+  if(pass){S.car.st[i]=Math.max(S.car.st[i]||0,st);S.car.un=Math.max(S.car.un,Math.min(LEVELS.length,i+2));bonus=(i+1)*100*st;S.coins+=bonus}
+  save();renderTop();
+  $('#carRes').innerHTML=`<div class="bd"><span class="s">Fin del turno</span></div><h2>${esc(L.n)}</h2>${pass?starsHTML(st):''}<p>${pass?'¡Turno aprobado!':'No llegaste a la meta. ¡Probá de nuevo!'}</p><div class="rcp">Atendidos: ${CAR.served} · Aciertos: ${CAR.ok}/${L.need} · Perfectos: ${CAR.perfect}</div>${bonus?`<div class="tip">+$${bonus} de bonus</div>`:''}${pass&&i===LEVELS.length-1?'<p><b>¡Llegaste a lo más alto del universo coctelero!</b></p>':''}<div class="bt"><button id="cOut">Salir</button><button id="cRe">Reintentar</button>${pass&&i<LEVELS.length-1?'<button id="cNx" class="a">Siguiente</button>':''}</div>`;
+  openOv('#ovCar');if(pass)SND.tro();else SND.fail();
+  $('#cOut').onclick=()=>{$('#ovCar').classList.remove('on');setMode('libre')};
+  $('#cRe').onclick=()=>{$('#ovCar').classList.remove('on');startShift(i)};
+  const nx=$('#cNx');if(nx)nx.onclick=()=>{$('#ovCar').classList.remove('on');startShift(i+1)};
+  checkAch()}
+const themeG=new THREE.Group();scene.add(themeG);let party=[];
+function clearThemeProps(){while(themeG.children.length){const c=themeG.children.pop();c.traverse(o=>{o.geometry&&o.geometry.dispose()})}party=[];floor.material.color.set('#ffffff')}
+function clearTheme(){clearThemeProps();lightsFor(!!S.night);applyDeco()}
+function setScene(bg,hI,kI,wc,sc){scene.background.set(bg);scene.fog.color.set(bg);hemi.intensity=hI;key.intensity=kI;warm.color.set(wc);shelfL.color.set(sc);warm.intensity=1.1;shelfL.intensity=.9;neonL.intensity=.4}
+function skyTex(){return cnv(256,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#4fa8e0');gr.addColorStop(.62,'#ffd9a0');g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle='#fff3c4';g.beginPath();g.arc(w*.7,h*.5,22,0,7);g.fill();g.fillStyle='#2b8fbf';g.fillRect(0,h*.64,w,h*.36);g.fillStyle='rgba(255,255,255,.35)';for(let k=0;k<30;k++)g.fillRect(Math.random()*w,h*.66+Math.random()*h*.3,10+Math.random()*20,2)})}
+function starTex(){const t=cnv(256,256,(g,w,h)=>{g.fillStyle='#04050d';g.fillRect(0,0,w,h);for(let k=0;k<160;k++){g.fillStyle=`rgba(255,255,255,${Math.random()})`;const z=Math.random()<.1?2:1;g.fillRect(Math.random()*w,Math.random()*h,z,z)}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,2);return t}
+function damaskTex(){const t=cnv(128,128,(g,w,h)=>{g.fillStyle='#173326';g.fillRect(0,0,w,h);g.strokeStyle='rgba(242,193,78,.45)';g.lineWidth=2;for(let x=16;x<w;x+=32){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}g.fillStyle='rgba(242,193,78,.25)';for(let y=16;y<h;y+=32)for(let x=0;x<w;x+=32){g.beginPath();g.ellipse(x,y,6,10,0,0,7);g.fill()}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(10,5);return t}
+function palm(x,z){const p=new THREE.Group();const tr=new THREE.Mesh(new THREE.CylinderGeometry(.07,.11,3.2,8),new THREE.MeshStandardMaterial({color:'#8a6239',roughness:.9}));tr.position.y=1.6;p.add(tr);const lm=new THREE.MeshStandardMaterial({color:'#2f9e44',roughness:.7,side:THREE.DoubleSide});for(let k=0;k<7;k++){const lf=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.25),lm);const a=k/7*Math.PI*2;lf.position.set(Math.cos(a)*.5,3.1,Math.sin(a)*.5);lf.rotation.set(0,-a,-.45);p.add(lf)}for(let k=0;k<3;k++){const c=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshStandardMaterial({color:'#5a3a1a'}));c.position.set(Math.cos(k*2)*.1,3.0,Math.sin(k*2)*.1);p.add(c)}p.position.set(x,0,z);p.rotation.z=x>0?-.08:.08;return p}
+function applyTheme(th){clearThemeProps();
+  if(th==='barrio'){lightsFor(!!S.night);applyDeco();return}
+  if(th==='playa'){swapMap(wall,skyTex(),brick);swapMap(counterTop,woodTex('#c9a46a','90,60,20',[4,1]),counterWood);floor.material.color.set('#f3d9a4');setScene('#9fd4f0',.9,1.1,'#ffd28a','#fff0cc');themeG.add(palm(-2.7,-1.6),palm(2.7,-1.3))}
+  if(th==='boliche'){swapMap(wall,makeBrick(275,'#140c22'),brick);swapMap(counterTop,darkTex(),counterWood);setScene('#05040a',.15,.25,'#ff2bd6','#5be0ff');const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(.28,2),new THREE.MeshStandardMaterial({color:'#dde',metalness:1,roughness:.15,flatShading:true}));ball.position.set(0,4.1,.2);ball.name='disco';const str=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,1,4),metal);str.position.set(0,4.85,.2);themeG.add(ball,str);for(let k=0;k<3;k++){const l=new THREE.PointLight('#fff',1.4,7,2);l.position.set(-2+k*2,3,.5);themeG.add(l);party.push(l)}}
+  if(th==='hotel'){swapMap(wall,damaskTex(),brick);swapMap(counterTop,marbleTex(),counterWood);setScene('#1a120a',.5,.7,'#ffcf8a','#ffe2b0');const ch=new THREE.Group();const gold=new THREE.MeshStandardMaterial({color:'#f2c14e',metalness:1,roughness:.25});const ring=new THREE.Mesh(new THREE.TorusGeometry(.45,.02,8,32),gold);ring.rotation.x=Math.PI/2;ch.add(ring);for(let k=0;k<12;k++){const a=k/12*Math.PI*2;const cr=new THREE.Mesh(new THREE.OctahedronGeometry(.045),new THREE.MeshStandardMaterial({color:'#fff',emissive:'#ffe9b0',emissiveIntensity:.8,transparent:true,opacity:.9}));cr.position.set(Math.cos(a)*.45,-.08,Math.sin(a)*.45);ch.add(cr)}const l=new THREE.PointLight('#ffdca0',.9,6,2);l.position.y=-.2;ch.add(l);ch.position.set(0,4.2,.4);themeG.add(ch)}
+  if(th==='espacio'){swapMap(wall,starTex(),brick);swapMap(counterTop,darkTex(),counterWood);setScene('#02030a',.35,.4,'#9b5cff','#5be0ff');const pl=new THREE.Mesh(new THREE.SphereGeometry(.55,32,20),new THREE.MeshStandardMaterial({color:'#e0884a',roughness:.8}));pl.position.set(-2.9,3.6,-2.2);const rg=new THREE.Mesh(new THREE.RingGeometry(.75,1.05,48),new THREE.MeshBasicMaterial({color:'#f3d6a6',side:THREE.DoubleSide,transparent:true,opacity:.7}));rg.position.copy(pl.position);rg.rotation.set(1.2,.3,0);const p2=new THREE.Mesh(new THREE.SphereGeometry(.28,24,16),new THREE.MeshStandardMaterial({color:'#4fa3ff',roughness:.6}));p2.position.set(2.8,4.0,-2.2);const moon=new THREE.Mesh(new THREE.SphereGeometry(.16,20,14),new THREE.MeshStandardMaterial({color:'#cfd3da',roughness:.9}));moon.position.set(1.3,3.95,-2.3);themeG.add(pl,rg,p2,moon)}
+}
+const CHARS=[
+ {id:'tano',n:'El Tano',look:{skin:'#e0ac69',shirt:'#1d3557',hair:'#222',boina:1,must:1},fav:['fernet-con-coca','shot-de-fernet','fernet-con-coca','fernet-con-coca'],
+  lines:['¡Pibe! Un fernet, que vengo del laburo muerto.','Ahora un shot de fernet. Puro, como los hombres de antes.','¿Sabés que yo de joven tenía un bar? Servime otro y te cuento.','Te voy a pasar mi receta secreta. Pero primero, el último de la noche.'],
+  thx:['Ahh, esto es vida. Volvé a atenderme, ¿eh?','Así me gusta. Vos tenés mano.','Mi bar se llamaba "El Tano". Original, ¿no? Lo cerré porque me tomaba todo el stock.','Tomá: fernet, Coca y un chorrito de limón. Ese es el Fernet del Tano. No se lo digas a nadie.'],reward:'fernet-del-tano'},
+ {id:'rosa',n:'Doña Rosa',look:{skin:'#ffdbac',shirt:'#c06c84',hair:'#dddddd',glasses:1},fav:['submarino','te-con-leche','mate-cocido','chocolate-caliente'],
+  lines:['Hola, querido. ¿Me hacés un submarino? Hace frío.','Un tecito con leche, que me cae bien a la tarde.','Un mate cocido, como el que les hacía a mis nietos.','Último pedido de la abuela: un chocolate bien espeso.'],
+  thx:['¡Qué rico! Igualito al de mi casa.','Sos un amor. La próxima te traigo pastelitos.','Mis nietos están lejos, pero vos me atendés como uno más.','Te ganaste mi receta: leche, chocolate, canela y miel. El Chocolate de Doña Rosa.'],reward:'chocolate-de-dona-rosa'},
+ {id:'capi',n:'El Capitán',look:{skin:'#c68642',shirt:'#f1f1f1',hair:'#dddddd',cap:1,beard:1},fav:['grog','dark-n-stormy','mojito','cuba-libre'],
+  lines:['¡Grumete! Un grog caliente para este lobo de mar.','Se viene tormenta… como mi trago. Un Dark \'n\' Stormy.','Me acuerdo del Caribe… servime un Mojito.','Para mi último viaje: un Cuba Libre, como en La Habana.'],
+  thx:['¡Por todos los mares! Excelente.','Navegué siete mares y pocos lo hacen así.','Una vez un pulpo me robó el ron. Larga historia.','Te dejo el secreto de mi barco: ron oscuro, miel y canela, revuelto. El Ron del Capitán.'],reward:'ron-del-capitan'},
+ {id:'dj',n:'DJ Ramiro',look:{skin:'#8d5524',shirt:'#ff006e',hair:'#111111',phones:1},fav:['jagerbomb','blue-lagoon','vodka-tonic','tequila-slammer'],
+  lines:['¡Ey! Pasame una Jägerbomb que arranca el set.','Algo azul que combine con mis luces.','Un vodka tonic, que tengo la garganta seca de gritar.','Último tema de la noche: ¡Tequila Slammer!'],
+  thx:['¡Esto es un temazo!','Ese azul es puro estilo.','La gente pide más. Vos también deberías poner música en esa radio.','Te paso mi trago para el boliche: energizante, curaçao y lima-limón. El Remix.'],reward:'remix'}
+];
+const flairOv=$('#flairOv'),fRing=$('#fRing'),fTxt=$('#fTxt');let fTap=null;
+flairOv.addEventListener('pointerdown',e=>{e.preventDefault();if(fTap)fTap()});
+function flairRound(dur){return new Promise(res=>{let result=null,cur=0;const hand=new V3(GX+.55,GY+.3,GZ+.1);
+  fTxt.textContent='';fRing.setAttribute('stroke','#f2c14e');
+  fTap=()=>{if(result)return;const d=Math.abs(cur-.82);result=d<.05?'perfect':d<.12?'good':'miss';fTxt.textContent=result==='perfect'?'¡Perfecto!':result==='good'?'¡Bien!':'¡Uy!';fRing.setAttribute('stroke',result==='miss'?'#ff3b5c':'#7CFFB2');if(result!=='miss')tone(result==='perfect'?1568:1175,.15,'triangle',.12)};
+  tween(dur,p=>{cur=p;fRing.setAttribute('r',Math.max(4,36+(1-p/.82)*110));const q=Math.min(1,p/.82);shaker.position.set(hand.x,hand.y+Math.sin(q*Math.PI)*1.1,hand.z);shaker.rotation.set(q*Math.PI*4,0,q*Math.PI*.5)}).then(()=>{fTap=null;res(result||'miss')})})}
+async function flairDrop(){const p0=shaker.position.clone();await tween(.45,p=>{shaker.position.set(p0.x+p*.2,p0.y+(GY+.12-p0.y)*p*p,p0.z+p*.2);shaker.rotation.z+=.3});noise(.25,1800,1,.25);tone(320,.3,'square',.06,180);await wait(.4)}
+async function doFlair(){
+  if(G.lock)return;if(isPed()&&!G.order){msg('Esperá a que llegue un cliente.');return}
+  if(G.order&&G.order.flair){msg('Ya hiciste flair para este cliente.');return}
+  await idle();G.lock=true;ac();
+  shaker.visible=true;shaker.scale.setScalar(1);shaker.rotation.set(0,0,0);shaker.position.set(GX+.55,GY+.3,GZ+.1);
+  flairOv.style.display='flex';$('#fHint').textContent='Tocá la pantalla justo cuando el aro dorado coincida con el blanco';
+  let c=0,pf=0;
+  for(const d of [1.4,1.15,.95]){await wait(.3);SND.pop();const r=await flairRound(d);if(r==='miss'){await flairDrop();break}c++;if(r==='perfect')pf++}
+  flairOv.style.display='none';
+  const mult=1+c*.25+(pf===3?.25:0);
+  if(c===3){S.st.flair++;if(pf===3)S.st.flairP=1}
+  if(G.order&&c>0){G.order.flair=mult;renderOrder()}
+  shaker.visible=false;G.lock=false;
+  toast(`<b>${c===3?(pf===3?'¡Flair perfecto!':'¡Flair completo!'):c?'Flair a medias…':'Se te cayó la coctelera.'}${G.order&&c?' Propina x'+String(mult).replace('.',','):''}</b>`,'msg',2600);
+  save();checkAch()}
+const xmasG=new THREE.Group();scene.add(xmasG);const garland=[];let snow=null,xtree=null;
+function buildXmas(){if(!xmasOn())return;
+  const tree=new THREE.Group(),gm=new THREE.MeshStandardMaterial({color:'#1f7a3a',roughness:.8});
+  [[.26,.34,.22],[.2,.28,.38],[.13,.22,.54]].forEach(([r,h,y])=>{const c=new THREE.Mesh(new THREE.ConeGeometry(r,h,12),gm);c.position.y=y;tree.add(c)});
+  const tk=new THREE.Mesh(new THREE.CylinderGeometry(.04,.05,.1,8),new THREE.MeshStandardMaterial({color:'#5a3214'}));tk.position.y=.05;tree.add(tk);
+  const star=new THREE.Mesh(new THREE.OctahedronGeometry(.05),new THREE.MeshBasicMaterial({color:'#ffd34d'}));star.position.y=.7;star.name='star';tree.add(star);
+  const cols=['#ff3b5c','#f2c14e','#3a86ff','#ffffff'];for(let k=0;k<12;k++){const y=.12+Math.random()*.45,r=(.64-y)*.42+.02,a=Math.random()*6.28;const o=new THREE.Mesh(new THREE.SphereGeometry(.022,8,6),new THREE.MeshStandardMaterial({color:cols[k%4],metalness:.6,roughness:.3}));o.position.set(Math.cos(a)*r,y,Math.sin(a)*r);tree.add(o)}
+  const gift=new THREE.Mesh(new THREE.BoxGeometry(.14,.1,.14),new THREE.MeshStandardMaterial({color:'#d62839'}));gift.position.set(.24,.05,.12);const rib=new THREE.Mesh(new THREE.BoxGeometry(.145,.105,.03),new THREE.MeshStandardMaterial({color:'#f2c14e'}));rib.position.copy(gift.position);tree.add(gift,rib);
+  tree.position.set(-1.3,1.0,-.15);tree.traverse(o=>o.userData.tap='tree');xmasG.add(tree);xtree=tree;
+  const cl=['#ff3b5c','#3aff7a','#ffd34d','#4fc3ff'];TIERS.forEach((y,ti)=>{for(let k=0;k<18;k++){const b=new THREE.Mesh(new THREE.SphereGeometry(.018,6,5),new THREE.MeshBasicMaterial({color:cl[(k+ti)%4]}));b.position.set(-2.1+k*(4.2/17),y-.05-Math.abs(Math.sin(k*.9))*.04,-1.84);b.userData.c=new THREE.Color(cl[(k+ti)%4]);b.userData.k=k+ti;xmasG.add(b);garland.push(b)}});
+  const n=160,pos=new Float32Array(n*3);for(let k=0;k<n;k++){pos[k*3]=(Math.random()-.5)*8;pos[k*3+1]=Math.random()*4.5;pos[k*3+2]=-2.3+Math.random()*3.8}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));snow=new THREE.Points(geo,new THREE.PointsMaterial({color:'#ffffff',size:.035,transparent:true,opacity:.8}));xmasG.add(snow)}
+
+/* ================= EVENTOS ================= */
+$('#mCar').onclick=()=>{if(G.lock)return;renderLvl();openOv('#ovLvl')};
+$('#lvlList').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;const i=+b.dataset.l;if(i>=S.car.un){msg('Primero pasá el nivel anterior.');return}$('#ovLvl').classList.remove('on');setMode('car',i)});
+$('#flairBtn').onclick=()=>doFlair();
+$('#coins').onclick=()=>{renderShop();openOv('#ovShop')};
+$('#shopList').addEventListener('click',e=>{const b=e.target.closest('[data-sh]');if(b)shopClick(b.dataset.sh)});
+function openOv(id){$(id).classList.add('on')}
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o&&o.id!=='ovRes'&&o.id!=='ovCar')o.classList.remove('on');if(e.target.closest('[data-close]'))o.classList.remove('on')}));
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;curCat=b.dataset.c;renderTabs();renderChips();layoutShelf(true);SND.pop()});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){ac();addIng(b.dataset.i)}});
+$('#aGlass').onclick=()=>{$('#glassGrid').innerHTML=GORD.map(k=>`<button data-g="${k}" class="${k===G.glass?'on':''}">${glassSVG(k)}${esc(GL[k].n)}</button>`).join('');openOv('#ovGlass')};
+$('#glassGrid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('#ovGlass').classList.remove('on');setGlass(b.dataset.g)});
+document.querySelectorAll('#acts [data-m]').forEach(b=>b.onclick=()=>{ac();doMethod(b.dataset.m)});
+$('#aEmpty').onclick=()=>emptyGlass();
+$('#aServe').onclick=()=>{ac();serve()};
+$('#bBook').onclick=()=>{renderBook();openOv('#ovBook')};
+$('#bTro').onclick=()=>{renderTro();openOv('#ovTro')};
+$('#bSnd').onclick=()=>{S.snd=!S.snd;save();renderTop();if(S.snd)SND.pop()};
+$('#mLibre').onclick=()=>setMode('libre');$('#mPed').onclick=()=>setMode('ped');
+$('#fil').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;bookFil=b.dataset.f;renderBook();$('#list').scrollTop=0});
+$('#q').addEventListener('input',()=>renderBook());
+$('#list').addEventListener('click',e=>{const dl=e.target.closest('[data-del]');if(dl){delete S.inv[dl.dataset.del];save();renderBook();return}const rv=e.target.closest('[data-rev]');if(rv){e.stopPropagation();const id=rv.dataset.rev;if(S.coins<30){msg('Te faltan monedas. Ganá propinas en el modo Pedidos.');return}S.coins-=30;S.rev[id]=1;S.st.reveal++;save();renderTop();checkAch();renderBook();const el=$(`.rc[data-r="${id}"]`);el&&el.classList.add('op');SND.coin();return}
+  const c=e.target.closest('.rc');if(c)c.classList.toggle('op')});
+
+// taps en 3D
+const ray=new THREE.Raycaster(),ptr=new V2();let down=null;
+R3.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};ac()});
+R3.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>10){down=null;return}down=null;
+  const r=R3.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,cam);
+  const objs=[neonSign,bell,cat,glassG,radio];if(xtree)objs.push(xtree);INGL.forEach(i=>{const b=BOT[i.id];if(b.visible&&!b.userData.flying)objs.push(b)});
+  const hit=ray.intersectObjects(objs,true)[0];if(!hit)return;let o=hit.object;while(o&&!o.userData.tap)o=o.parent;if(!o)return;
+  const t=o.userData.tap;
+  if(t==='bottle'){let b=o;while(b&&!b.userData.ing)b=b.parent;if(b)addIng(b.userData.ing)}
+  else if(t==='bell'){S.st.bell++;SND.ding();const y=bell.position.y;tween(.3,p=>{bell.scale.set(1+Math.sin(p*Math.PI)*.15,1-Math.sin(p*Math.PI)*.2,1+Math.sin(p*Math.PI)*.15)});if(G.mode==='libre'&&S.st.bell%10===0)msg('¡Ding! Nadie vino… probá el modo Pedidos.');save();checkAch()}
+  else if(t==='cat'){S.st.cat++;SND.meow();const y0=TIERS[2];tween(.45,p=>{cat.position.y=y0+Math.sin(p*Math.PI)*.25;cat.rotation.y=-.5+p*Math.PI*2});save();checkAch()}
+  else if(t==='tree'){const k=today();if(S.gift[k]){msg('Ya abriste el regalo de hoy. Volvé mañana.');return}S.gift[k]=1;S.st.gifts=(S.st.gifts||0)+1;S.coins+=50;SND.coin();SND.tro();toast('<b>¡Regalo de Navidad! +$50</b>','msg');const y0=xtree.position.y;tween(.5,p=>{xtree.position.y=y0+Math.sin(p*Math.PI)*.15;xtree.rotation.y=p*Math.PI*2});save();renderTop();checkAch()}
+  else if(t==='radio'){ac();mus.s++;if(mus.s>=SONGS.length)mus.s=-1;mus.next=0;S.st.dj++;radio.getObjectByName('led').material.color.set(mus.s<0?'#331111':'#ff3b3b');msg(mus.s<0?'Radio apagada.':'Radio: '+SONGS[mus.s].n+(S.snd?'':' (activá el sonido)'));save();checkAch()}
+  else if(t==='neon'){setNight(!S.night);S.st.night++;save();checkAch()}
+  else if(t==='glass'){if(G.lock)return;const now=performance.now();G.taps=G.taps.filter(x=>now-x<2500);G.taps.push(now);tone(2200,.08,'sine',.08);const s=GS;tween(.12,p=>glassG.scale.setScalar(s*(1+Math.sin(p*Math.PI)*.05)));if(G.taps.length>=7){G.taps=[];breakGlass()}}
+});
+function setNight(n,quiet){S.night=n;if(CAR.lvl!=null)return;lightsFor(n);if(n&&!quiet)msg('Modo noche: la barra después de hora.')}
+function lightsFor(n){hemi.intensity=n?.18:.55;key.intensity=n?.2:.9;warm.intensity=n?.5:1.1;warm.color.set(n?'#a96bff':'#ffb36b');shelfL.intensity=n?.5:.9;neonL.intensity=n?2.2:.4;scene.background.set(n?'#080812':'#0d1d18');scene.fog.color.copy(scene.background);if(!n)applyLuz()}
+
+/* ================= CÁMARA Y LOOP ================= */
+function resize(){const w=innerWidth,h=innerHeight;R3.setSize(w,h,false);cam.aspect=w/h;
+  const hh=Math.atan(Math.tan(THREE.MathUtils.degToRad(cam.fov/2))*cam.aspect);const D=Math.max(4.4,2.15/Math.tan(hh)-2.1);
+  const portrait=cam.aspect<1;cam.position.set(0,portrait?2.55:2.45,D);cam.userData.look=new V3(0,portrait?1.4:1.3,-.5);cam.lookAt(cam.userData.look);cam.updateProjectionMatrix();
+  if(cust){cust.position.x=custX()}}
+addEventListener('resize',()=>{resize();placeFloat()});
+let last=performance.now(),clock=0;
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;
+  for(let k=TW.length-1;k>=0;k--){const t=TW[k];t.t+=dt;const p=Math.min(1,t.t/t.d);t.fn(p);if(p>=1){TW.splice(k,1);t.res()}}
+  const tail=cat.getObjectByName('tail');tail.rotation.z=.9+Math.sin(clock*2)*.25;
+  const blink=(clock%4)<.12;cat.userData.eyes.forEach(e=>e.scale.y=blink?.05:.3);
+  neon.material.opacity=S.night?(Math.random()<.02?.4:1):.85;
+  if(cust)cust.rotation.z=Math.sin(clock*1.5)*.02;
+  const disco=themeG.getObjectByName('disco');if(disco)disco.rotation.y+=dt*.8;party.forEach((l,k)=>{l.color.setHSL((clock*.25+k/3)%1,1,.55);l.position.x=Math.sin(clock*1.3+k*2)*2.2});
+  if(snow){const a=snow.geometry.attributes.position;for(let k=0;k<a.count;k++){let y=a.array[k*3+1]-dt*.35;if(y<0)y=4.5;a.array[k*3+1]=y;a.array[k*3]+=Math.sin(clock+k)*.0015}a.needsUpdate=true}
+  if(garland.length){const f=Math.floor(clock*2);garland.forEach(b=>b.material.color.copy(b.userData.c).multiplyScalar((f+b.userData.k)%3?1:.2))}
+  if(xtree)xtree.getObjectByName('star').rotation.y+=dt*1.5;
+  if(!S.night&&CAR.lvl==null&&S.eq.luz==='arcoiris'){warm.color.setHSL((clock*.08)%1,.9,.6);shelfL.color.setHSL((clock*.08+.5)%1,.7,.7)}
+  radio.scale.setScalar(mus.s>=0?1+Math.abs(Math.sin(clock*Math.PI*SONGS[mus.s].bpm/60))*.035:1);
+  const L=cam.userData.look;if(L){cam.position.x=Math.sin(clock*.3)*.05;cam.lookAt(L)}
+  R3.render(scene,cam);requestAnimationFrame(loop);
+}
+
+/* ================= ARRANQUE ================= */
+function start(data){
+  load(data);
+  buildGlass(G.glass);showLiquid();renderTabs();renderChips();layoutShelf(false);renderMix();renderTop();setNight(!!S.night);applyDeco();renderDaily();buildXmas();placeFloat();if(xmasOn())setTimeout(()=>toast('<b>¡Navidad en el bar! Tragos exclusivos y un regalo por día en el arbolito, hasta el 6 de enero.</b>','msg',5000),1800);
+  resize();requestAnimationFrame(loop);
+  $('#load').style.transition='opacity .4s';$('#load').style.opacity=0;setTimeout(()=>$('#load').remove(),400);
+  if(!S.st.served)setTimeout(()=>toast('<b>Elegí un vaso, tocá ingredientes y apretá Servir.</b>','msg',4200),700);
+}
+const hot=window.claude?.hot;
+if(hot&&hot.ready)hot.ready(start);else start(hot?.data??{});
+}
+</script>
+</body>
+</html>

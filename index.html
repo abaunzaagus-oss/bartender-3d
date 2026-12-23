@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Bartender 3D</title>
-<meta name="claude:search" content="Juego de bartender en 3D: elegís un vaso, servís ingredientes desde las botellas del estante, batís, revolvés o licuás y el juego te dice qué bebida armaste. Más de 220 recetas con y sin alcohol, modo pedidos con clientes VIP y happy hour, trago del día, tienda para decorar el bar, radio con música, inventos propios, bebidas secretas y 59 trofeos hasta el platino. Parecido a los juegos de mezclar cócteles o de mixología.">
+<meta name="claude:search" content="Juego de bartender en 3D: elegís un vaso, servís ingredientes desde las botellas del estante, batís, revolvés o licuás y el juego te dice qué bebida armaste. Más de 370 recetas con más de 130 ingredientes, un bartender 3D que prueba cada trago, modo pedidos con clientes VIP y happy hour, trago del día, tienda para decorar el bar, radio con música, inventos propios, bebidas secretas y 75 trofeos hasta el platino. Parecido a los juegos de mezclar cócteles o de mixología.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -31,6 +31,18 @@ svg{display:block}
 </style>
 <div id="load"><div><h1 class="f">Bartender <span>3D</span></h1><p id="loadMsg">Lustrando las copas…</p><div class="bar"><i></i></div></div></div>
 <div id="stage"></div>
+<style>
+#labels{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.bl{position:absolute;left:0;top:0;background:rgba(8,14,12,.82);color:#fff;font:800 13px/1.12 Nunito,sans-serif;padding:3px 6px;border-radius:7px;text-align:center;border:1px solid rgba(255,255,255,.25);will-change:transform}
+#shNav{position:fixed;left:50%;transform:translateX(-50%);bottom:220px;z-index:4;display:none;align-items:center;gap:4px;background:var(--pan);border:1px solid var(--line);border-radius:24px;padding:3px}
+#shNav button{width:44px;height:40px;border-radius:20px;font:700 24px Fredoka,sans-serif;background:rgba(255,255,255,.1)}
+#shNav span{font:600 14px Fredoka,sans-serif;min-width:36px;text-align:center}
+#bub{position:fixed;left:0;top:0;z-index:6;display:none;pointer-events:none;background:#fff;color:#2a1a10;font:800 15px/1.25 Nunito,sans-serif;padding:8px 12px;border-radius:14px;max-width:210px;box-shadow:0 8px 20px rgba(0,0,0,.4);transform:translate(-50%,-100%)}
+#bub::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-top-color:#fff;border-bottom:0}
+</style>
+<div id="labels"></div>
+<div id="shNav"><button id="shPrev" aria-label="Botellas anteriores">‹</button><span id="shPg"></span><button id="shNext" aria-label="Más botellas">›</button></div>
+<div id="bub"></div>
 
 <style>
 #top{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:linear-gradient(rgba(6,16,13,.85),rgba(6,16,13,0))}
@@ -43,6 +55,7 @@ svg{display:block}
 .seg{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 58px);z-index:5;display:flex;background:rgba(6,16,13,.75);border-radius:22px;padding:3px;border:1px solid var(--line)}
 .seg button{height:36px;padding:0 13px;border-radius:18px;font:600 15px Fredoka,sans-serif;color:var(--mut)}
 .seg button.on{background:var(--acc);color:#fff}
+@media(min-aspect-ratio:1/1) and (min-width:700px){.seg{top:calc(env(safe-area-inset-top) + 8px)}}
 @media(max-width:420px){.brand b{font-size:17px}.tb button{padding:0 8px}}
 </style>
 <header id="top">
@@ -127,7 +140,7 @@ input{-webkit-user-select:text;user-select:text}
 #tabs::-webkit-scrollbar,#chips::-webkit-scrollbar{display:none}
 #tabs button{flex:none;height:34px;padding:0 13px;border-radius:17px;font:600 14px Fredoka,sans-serif;color:var(--mut);background:rgba(255,255,255,.06)}
 #tabs button.on{color:#14261f;background:var(--ink)}
-.chip{flex:none;display:flex;align-items:center;gap:7px;height:44px;padding:0 12px 0 10px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-weight:800;font-size:14px;white-space:nowrap}
+.chip{flex:none;display:flex;align-items:center;gap:7px;height:46px;padding:0 13px 0 10px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-weight:800;font-size:15px;white-space:nowrap}
 .chip i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,.35);flex:none}
 .chip b{background:var(--gold);color:#2a1a10;border-radius:9px;padding:0 6px;font-size:12px}
 .chip.gold{border-color:var(--gold);color:var(--gold)}
@@ -248,41 +261,41 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 if(typeof THREE==='undefined'){ $('#loadMsg').textContent='No se pudo cargar el motor 3D. Revisá tu conexión y recargá la página.'; throw new Error('no three'); }
 
 /* ================= DATOS ================= */
-const ICATS={d:'Destilados',l:'Licores',v:'Vinos y cervezas',j:'Jugos',g:'Gaseosas',p:'Despensa'};
+const ICATS={d:'Destilados',w:'Whiskies y rones',l:'Licores dulces',h:'Licores de hierbas',a:'Aperitivos',v:'Vinos y cervezas',j:'Jugos y frutas',g:'Gaseosas',p:'Despensa',e:'Especias'};
 const ING_RAW=`vod|Vodka|#e6f0f5|d|1|spirit
 gin|Gin|#dcf2ea|d|1|spirit
 rnb|Ron blanco|#f2efe6|d|1|spirit
-rno|Ron oscuro|#7a3a12|d|1|round
+rno|Ron oscuro|#7a3a12|w|1|round
 teq|Tequila|#f4e6b5|d|1|spirit
 mez|Mezcal|#e8d9a8|d|1|round
-bou|Bourbon|#b9651e|d|1|square
-sco|Whisky escocés|#c98a3a|d|1|square
-bra|Brandy|#9c4a1a|d|1|round
+bou|Bourbon|#b9651e|w|1|square
+sco|Whisky escocés|#c98a3a|w|1|square
+bra|Brandy|#9c4a1a|w|1|round
 pis|Pisco|#f1efe0|d|1|spirit
 cac|Cachaça|#efe8d2|d|1|spirit
 abs|Absenta|#7ec850|d|1|spirit
-fer|Fernet|#2a1a12|l|1|spirit
-cam|Campari|#d4152b|l|1|spirit
-ape|Aperol|#ff6a1a|l|1|round
-vro|Vermut rojo|#7a1420|l|1|wine
-vse|Vermut seco|#efe8c4|l|1|wine
+fer|Fernet|#2a1a12|a|1|spirit
+cam|Campari|#d4152b|a|1|spirit
+ape|Aperol|#ff6a1a|a|1|round
+vro|Vermut rojo|#7a1420|a|1|wine
+vse|Vermut seco|#efe8c4|a|1|wine
 tri|Triple sec|#fbe3a8|l|1|round
 caf|Licor de café|#3a1f12|l|1|round
 cri|Crema irlandesa|#c9a27a|l|1|round
 ama|Amaretto|#b5651d|l|1|square
 dur|Licor de durazno|#ffad73|l|1|round
-men|Licor de menta|#2ecc71|l|1|spirit
+men|Licor de menta|#2ecc71|h|1|spirit
 cur|Curaçao azul|#1e8fff|l|1|round
 coc|Licor de coco|#f3f1ea|l|1|round
-jag|Licor de hierbas|#3b2414|l|1|square
+jag|Licor de hierbas|#3b2414|h|1|square
 cas|Licor de cassis|#5a0f38|l|1|round
 mar|Marrasquino|#f3f0e6|l|1|spirit
 mel|Licor de melón|#6fdc4a|l|1|round
-gal|Galliano|#f2d23c|l|1|spirit
-cha|Chartreuse|#86c232|l|1|round
-sam|Sambuca|#f5f5f5|l|1|spirit
+gal|Galliano|#f2d23c|h|1|spirit
+cha|Chartreuse|#86c232|h|1|round
+sam|Sambuca|#f5f5f5|h|1|spirit
 fra|Licor de frambuesa|#8c1c4a|l|1|round
-ele|Licor de saúco|#f6edc4|l|1|round
+ele|Licor de saúco|#f6edc4|h|1|round
 lim|Limoncello|#f5e04a|l|1|spirit
 oro|Elixir dorado|#ffd34d|l|1|gold
 esp|Espumante|#f5e6a0|v|1|wine
@@ -320,15 +333,69 @@ cco|Crema de coco|#faf6ec|p|0|jar
 esq|Espresso|#2b160b|p|0|jar
 te|Té|#b5651d|p|0|jar
 agu|Agua|#d9eeff|p|0|spirit
-ang|Amargo de angostura|#7a1c10|p|0|jar
-pic|Salsa picante|#b3200f|p|0|jar
-hmt|Hojas de menta|#2f9e44|p|0|jar
-azu|Azúcar|#ffffff|p|0|jar
+ang|Amargo de angostura|#7a1c10|e|0|jar
+pic|Salsa picante|#b3200f|e|0|jar
+hmt|Hojas de menta|#2f9e44|e|0|jar
+azu|Azúcar|#ffffff|e|0|jar
 cla|Clara de huevo|#fff7d6|p|0|jar
 cho|Chocolate|#4a2412|p|0|jar
-can|Canela|#a0522d|p|0|jar
+can|Canela|#a0522d|e|0|jar
 hel|Helado de crema|#fff1d0|p|0|jar
-yer|Yerba mate|#6b8e23|p|0|jar`;
+yer|Yerba mate|#6b8e23|p|0|jar
+vva|Vodka de vainilla|#f3ead2|d|1|spirit
+grp|Grappa|#f4f1e6|d|1|spirit
+soj|Soju|#e6f4f2|d|1|spirit
+tqr|Tequila reposado|#e2b866|d|1|round
+res|Ron especiado|#8a4a1a|w|1|round
+wir|Whisky irlandés|#d39b45|w|1|square
+rye|Whisky de centeno|#b0602a|w|1|square
+cog|Coñac|#8f3f14|w|1|round
+cal|Calvados|#c98a4a|w|1|round
+wja|Whisky japonés|#d8a24e|w|1|square
+ave|Licor de avellana|#9a5a2e|l|1|round
+cca|Crema de cacao|#5a3018|l|1|round
+ban|Licor de banana|#f6e27a|l|1|round
+man|Licor de manzana verde|#9be03c|l|1|round
+ddl|Licor de dulce de leche|#b8763a|l|1|round
+gmn|Licor de naranja y coñac|#e88a2a|l|1|round
+lcz|Licor de cereza|#8a0f24|l|1|round
+l43|Licor 43|#f2c24a|h|1|spirit
+lwm|Licor de whisky y miel|#d8962e|h|1|square
+ben|Licor de hierbas dulce|#b86a1a|h|1|round
+lca|Licor de canela|#c4402a|h|1|round
+ani|Anís|#f4f2ea|h|1|spirit
+vbc|Vermut blanco|#f0e3b0|a|1|wine
+cyn|Cynar|#3a2a14|a|1|spirit
+hes|Hesperidina|#e57a2a|a|1|spirit
+amr|Amaro|#4a1e12|a|1|spirit
+apa|Aperitivo americano|#d9a84a|a|1|wine
+prs|Prosecco|#f3e6a4|v|1|wine
+ros|Vino rosado|#f4a3a8|v|1|wine
+opo|Oporto|#5a0a1a|v|1|wine
+jer|Jerez|#c9902e|v|1|wine
+cne|Cerveza negra|#2a1408|v|1|beer
+ipa|Cerveza IPA|#e89a2a|v|1|beer
+cro|Cerveza roja|#b0401a|v|1|beer
+pba|Puré de banana|#f7e3a0|j|0|carton
+jsa|Jugo de sandía|#ff5a6e|j|0|carton
+pmg|Puré de mango|#ffb030|j|0|carton
+juv|Jugo de uva|#6a1a4a|j|0|carton
+pep|Pepino|#b8e6a0|j|0|carton
+aco|Agua de coco|#eef4e4|j|0|carton
+pfr|Puré de frutos rojos|#a8143a|j|0|carton
+gna|Gaseosa de naranja|#ff8a1a|g|0|can
+gua|Guaraná|#e8a050|g|0|can
+lco|Leche condensada|#fbf0d8|p|0|jar
+dul|Dulce de leche|#a86a32|p|0|jar
+agv|Jarabe de agave|#e8b860|p|0|jar
+hue|Huevo|#ffd890|p|0|jar
+bna|Amargo de naranja|#c8501a|e|0|jar
+sal|Sal|#f8f8f8|e|0|jar
+jen|Jengibre|#e8d090|e|0|jar
+nuz|Nuez moscada|#8a5a3a|e|0|jar
+vai|Vainilla|#f4e4b8|e|0|jar
+alb|Albahaca|#3a9a3a|e|0|jar
+rom|Romero|#4a7a3a|e|0|jar`;
 const ING={},INGL=[];
 ING_RAW.split('\n').forEach(l=>{const [id,n,c,cat,a,sh]=l.split('|');const o={id,n,c,cat,alc:a==='1',sh};ING[id]=o;INGL.push(o)});
 
@@ -420,7 +487,42 @@ Tequila Tonic|al|d|teq:1,ton:3|Tequila con agua tónica, simple y fresco.
 Campari Tonic|al|d|cam:1,ton:3|Campari con tónica: amargo al cuadrado.
 Aperol Sour|co|b|ape:3,jli:2,alm:1,cla:1|Aperitivo naranja con limón y espuma de clara.
 Gin Mule|cu|d|gin:2,gib:4,jlm:1|La Mule con gin, en taza de cobre.
-Kentucky Mule|cu|d|bou:2,gib:4,jlm:1|La Mule con bourbon, bien sureña.`,
+Kentucky Mule|cu|d|bou:2,gib:4,jlm:1|La Mule con bourbon, bien sureña.
+Alexander|mt|b|gin:2,cca:1,cre:1|El Alexander original, con gin y crema de cacao.
+Rusty Nail|co|r|sco:3,lwm:1|Whisky escocés con licor de whisky y miel.
+Vieux Carré|co|r|rye:1,cog:1,vro:1,ben:1|Nueva Orleans en un vaso: centeno, coñac, vermut y hierbas.
+Bobby Burns|mt|r|sco:3,vro:2,ben:1|Un Rob Roy con un toque de licor de hierbas.
+Martinez|mt|r|gin:2,vro:2,mar:1|El abuelo del Martini, más dulce.
+B&B|ba|d|cog:1,ben:1|Coñac y licor de hierbas en partes iguales.
+Stinger|co|r|cog:3,men:1|Coñac con licor de menta: el trago de la alta sociedad.
+Between the Sheets|mt|b|cog:1,rnb:1,tri:1,jli:1|Coñac, ron y naranja en partes iguales.
+Jack Rose|mt|b|cal:3,gra:1,jli:1|Brandy de manzana con granadina y limón.
+Pink Lady|mt|b|gin:3,gra:1,jli:1,cla:1|Rosado, espumoso y elegante.
+White Lady|mt|b|gin:2,tri:1,jli:1,cla:1|Gin, naranja, limón y clara de huevo.
+Paper Plane|mt|b|bou:1,ape:1,amr:1,jli:1|Cuatro partes iguales, amargo y cítrico.
+Penicillin|co|b|sco:4,jli:2,mie:1,jen:1|Whisky, limón, miel y jengibre: un remedio.
+Blood and Sand|mt|b|sco:1,vro:1,lcz:1,jna:1|Whisky, vermut, cereza y naranja, por una película de toreros.
+Irish Mule|cu|d|wir:2,gib:4,jlm:1|La Mule con whisky irlandés.
+Tipperary|mt|r|wir:2,vro:2,cha:1|Whisky irlandés, vermut y hierbas verdes.
+Toronto|co|r|rye:4,fer:1,azu:1|Un Old Fashioned de centeno con fernet. Sí, fernet.
+Hanky Panky|mt|r|gin:2,vro:2,fer:1|Gin, vermut y un toque de fernet, de un hotel de Londres.
+Mizuwari|co|d|wja:1,agu:2|Whisky japonés con agua, a la japonesa.
+Whisky japonés|co|d|wja:1|Whisky japonés solo, suave y floral.
+Vainilla con cola|al|d|vva:1,col:3|Cola con vodka de vainilla.
+Grappa|sh|d|grp:1|Aguardiente italiano, de sobremesa.
+Soju|sh|d|soj:1|El destilado más vendido del mundo, de Corea.
+Vermut blanco con tónica|co|d|vbc:2,ton:2|Vermut blanco con tónica, refrescante.
+Bamboo|mt|r|jer:1,vse:1,ang:1|Jerez y vermut seco, de Yokohama.
+Adonis|mt|r|jer:2,vro:1|Jerez con vermut rojo.
+Sherry Cobbler|co|d|jer:4,azu:1,jna:1|Jerez con azúcar y naranja sobre hielo picado.
+Porto Tonic|vi|d|opo:2,ton:3|Oporto con tónica, el aperitivo de Portugal.
+Oporto|vi|d|opo:1|Una copa de oporto dulce.
+Jerez|vi|d|jer:1|Una copita de jerez andaluz.
+Coñac|ba|d|cog:1|Coñac solo en copa balón, para entibiar con la mano.
+Calvados|ba|d|cal:1|Brandy de manzana de Normandía.
+Ron especiado con cola|al|d|res:1,col:3|Ron especiado con cola.
+Whisky irlandés|co|d|wir:1|Whisky irlandés solo, triple destilado.
+Old Fashioned de naranja|co|r|bou:4,azu:1,bna:1|Old Fashioned con amargo de naranja.`,
 tro:`Mojito|al|d|rnb:3,jlm:2,alm:1,hmt:1,sod:3|Ron, lima, menta y soda. La Habana en un vaso.
 Daiquiri|mt|b|rnb:4,jlm:2,alm:1|Ron, lima y azúcar. Simple y perfecto.
 Daiquiri frozen|mt|l|rnb:4,jlm:2,alm:1|El Daiquiri, pero licuado con hielo.
@@ -451,7 +553,20 @@ Midori Sour|co|b|mel:3,jli:2,sod:2|Verde fosforescente: licor de melón con lim�
 Japanese Slipper|mt|b|mel:1,tri:1,jli:1|Melón, naranja y limón en partes iguales.
 Canchánchara|co|d|rnb:2,mie:1,jli:1,agu:1|El trago de los mambises cubanos: ron, miel y limón.
 Mojito de frutilla|al|d|rnb:3,jlm:2,alm:1,hmt:1,sod:3,fru:1|El Mojito de siempre, pero rosado.
-Mojito de maracuyá|al|d|rnb:3,jlm:2,alm:1,hmt:1,sod:3,mcy:1|Mojito tropical con maracuyá.`,
+Mojito de maracuyá|al|d|rnb:3,jlm:2,alm:1,hmt:1,sod:3,mcy:1|Mojito tropical con maracuyá.
+Banana Daiquiri|mt|l|rnb:4,jlm:2,alm:1,pba:2|Daiquiri licuado con banana.
+Mango Daiquiri|mt|l|rnb:4,jlm:2,alm:1,pmg:2|Daiquiri licuado con mango.
+Bahama Mama|hu|b|rnb:2,coc:1,ban:1,jan:3,gra:1|Ron, coco, banana y ananá.
+Miami Vice|hu|l|rnb:2,cco:2,jan:3,fru:2|Mitad Piña Colada, mitad Daiquiri de frutilla.
+Rum Runner|hu|b|res:2,ban:1,fra:1,jan:3,gra:1|Ron especiado con banana y moras.
+Goombay Smash|hu|b|res:2,coc:1,jan:4|Ron especiado, coco y ananá.
+Coco Loco|hu|d|rnb:1,teq:1,vod:1,cco:2,aco:3|Tres destilados servidos en agua de coco.
+Navy Grog|co|b|rno:2,rnb:1,mie:1,jpo:1,jlm:1|El grog de la marina, con pomelo y miel.
+Mojito de sandía|al|d|rnb:3,jlm:2,alm:1,hmt:1,sod:3,jsa:1|El Mojito con sandía.
+Sandía con vodka|al|d|vod:1,jsa:3|Jugo de sandía con vodka: puro verano.
+Yellow Bird|mt|b|rnb:3,gal:1,tri:1,jlm:1|Ron con licor de vainilla y naranja.
+Scorpion|hu|b|rnb:2,cog:1,orc:1,jna:2,jli:1|El ponche tiki de ron y coñac.
+Banana Colada|hu|l|rnb:2,cco:2,pba:2,jan:2|La Piña Colada con banana.`,
 lat:`Fernet con Coca|al|d|fer:1,col:3|El trago nacional argentino: un poco de fernet, el resto Coca.
 Margarita|mt|b|teq:4,tri:2,jlm:2|Tequila, licor de naranja y lima. México en copa.
 Margarita frozen|mt|l|teq:4,tri:2,jlm:2|La Margarita licuada con hielo.
@@ -482,7 +597,30 @@ Jote|al|d|vti:1,col:1|Vino tinto con cola, mitad y mitad. En España le dicen Ka
 Caipirinha de frutilla|co|d|cac:4,jlm:1,fru:2,azu:1|Caipirinha con frutillas machacadas.
 Margarita de frutilla|mt|l|teq:3,tri:1,jlm:2,fru:2|Margarita frozen y rosada.
 Margarita de maracuyá|mt|b|teq:4,tri:1,mcy:2,jlm:1|Margarita ácida y tropical.
-Medio y medio|fl|d|esp:2,vbl:2|Espumante con vino blanco: clásico uruguayo de Montevideo.`,
+Medio y medio|fl|d|esp:2,vbl:2|Espumante con vino blanco: clásico uruguayo de Montevideo.
+Cynar con pomelo|al|d|cyn:1,gpo:3|El aperitivo porteño por excelencia.
+Cynar Julep|co|d|cyn:3,alm:1,hmt:1,jli:1|Cynar con menta y limón, invento de bar porteño.
+Hesperidina con soda|co|d|hes:1,sod:3|El aperitivo argentino más antiguo, con soda.
+Gancia batido|co|b|apa:3,jli:1,azu:1|El clásico batido de los bares de Buenos Aires.
+Aperitivo con lima-limón|al|d|apa:1,lil:3|Aperitivo americano con lima-limón: previa argentina.
+Dulce de leche con leche|co|d|ddl:1,lec:2|Licor de dulce de leche con leche fría: postre argentino.
+Batida de maracuyá|co|l|cac:2,mcy:2,lco:1|Cachaça, maracuyá y leche condensada, de Brasil.
+Rabo de Galo|co|r|cac:2,vro:1,cyn:1|Cachaça con vermut y Cynar: la 'cola de gallo' brasileña.
+Margarita de mango|mt|l|teq:3,tri:1,jlm:2,pmg:2|Margarita frozen de mango.
+Cadillac Margarita|mt|b|tqr:4,gmn:2,jlm:2|Margarita premium con tequila reposado y licor de naranja con coñac.
+Tequila reposado|co|d|tqr:1|Tequila reposado en barrica, para tomar despacio.
+Ponche crema|co|b|rnb:1,lco:2,hue:1,nuz:1|El ponche venezolano de ron, leche condensada y huevo.
+Coquito|co|l|rnb:2,cco:2,lco:1,can:1|El ponche navideño de Puerto Rico.
+Cola de mono|co|d|pis:1,lec:3,esq:1,can:1|La bebida navideña chilena: aguardiente, café, leche y canela.
+Chelada|pi|d|cer:6,jli:1,sal:1|Cerveza con limón y sal, a la mexicana.
+Carajillo 43|co|b|esq:2,l43:1|Espresso batido con Licor 43: el carajillo de moda en México.
+Pisco Punch|co|b|pis:3,jan:2,jli:1,alm:1|El ponche de pisco de San Francisco.
+Chuflay|al|d|pis:1,lil:3|Pisco con gaseosa lima-limón, de Bolivia.
+Vino con soda|vi|d|vti:2,sod:2|El tinto con sifón de los abuelos.
+Terremoto|pi|d|vbl:4,hel:2,fer:1|Vino blanco, helado y un chorrito de fernet: la bomba chilena.
+Caipirinha de guaraná|co|d|cac:3,jlm:2,gua:2|Caipirinha estirada con guaraná.
+Paloma de mezcal|al|d|mez:2,gpo:4,jlm:1|La Paloma, pero ahumada.
+Margarita con agave|co|b|teq:4,jlm:2,agv:1|Margarita endulzada con jarabe de agave, como en México.`,
 bur:`Mimosa|fl|d|esp:3,jna:3|Espumante y naranja: brunch elegante.
 Bellini|fl|d|esp:4,pdu:2|Espumante con puré de durazno, de Venecia.
 Rossini|fl|d|esp:4,fru:2|El Bellini de frutilla.
@@ -498,7 +636,19 @@ Espumante|fl|d|esp:1|Una copa de burbujas para brindar.
 Sidra|fl|d|sid:1|Sidra de manzana, bien fría.
 Vino tinto|vi|d|vti:1|Una copa de tinto.
 Vino blanco|vi|d|vbl:1|Una copa de blanco bien frío.
-Bellini tropical|fl|d|esp:4,mcy:2|El Bellini, pero con maracuyá.`,
+Bellini tropical|fl|d|esp:4,mcy:2|El Bellini, pero con maracuyá.
+Mimosa de mango|fl|d|esp:3,pmg:2|Mimosa tropical con mango.
+Kir Imperial|fl|d|esp:5,fra:1|Espumante con licor de frambuesa.
+Grand Mimosa|fl|d|esp:3,jna:2,gmn:1|Mimosa con licor de naranja.
+Rosé Spritz|vi|d|ros:3,ape:1,sod:1|Spritz con vino rosado.
+Bellini de sandía|fl|d|prs:3,jsa:2|Prosecco con sandía.
+Spritz blanco|vi|d|vbc:2,prs:3,sod:1|Spritz de vermut blanco y prosecco.
+Sangría blanca|vi|d|vbl:4,gmn:1,jma:1,sod:1|Sangría con vino blanco y frutas.
+Sangría rosada|vi|d|ros:4,fru:1,sod:1|Sangría con rosado y frutillas.
+Prosecco|fl|d|prs:1|Burbujas italianas.
+Vino rosado|vi|d|ros:1|Una copa de rosado bien frío.
+Frosé|vi|l|ros:3,fru:1,azu:1|Vino rosado licuado con frutillas, helado.
+Kir de uva|vi|d|vbl:4,juv:1|Vino blanco con un toque de jugo de uva.`,
 cer:`Cerveza|pi|d|cer:1|Una pinta bien tirada.
 Cerveza con lima|pi|d|cer:6,jlm:1|Rubia con un gajo de lima.
 Michelada|pi|d|cer:6,jlm:1,pic:1|Cerveza, lima y salsa picante, a la mexicana.
@@ -506,7 +656,18 @@ Shandy|pi|d|cer:3,lil:3|Cerveza con gaseosa lima-limón.
 Radler de pomelo|pi|d|cer:3,gpo:3|Cerveza con gaseosa de pomelo, ideal para ciclistas.
 Snakebite|pi|d|cer:3,sid:3|Mitad cerveza, mitad sidra.
 Sake Bomb|pi|d|cer:4,sak:1|Un shot de sake que cae dentro de la cerveza.
-Jägerbomb|al|d|jag:1,ene:3|Licor de hierbas que cae dentro del energizante.`,
+Jägerbomb|al|d|jag:1,ene:3|Licor de hierbas que cae dentro del energizante.
+Cerveza negra|pi|d|cne:1|Una pinta de negra, espesa y tostada.
+Cerveza IPA|pi|d|ipa:1|Lupulada y amarga.
+Cerveza roja|pi|d|cro:1|Roja irlandesa, maltosa.
+Black Velvet|fl|d|cne:2,esp:2|Cerveza negra con espumante.
+Black and Tan|pi|d|cer:3,cne:3|Mitad rubia, mitad negra, en capas.
+Boilermaker|pi|d|cer:5,bou:1|Un shot de whisky que se hunde en la cerveza.
+Cerveza con granadina|pi|d|cer:5,gra:1|La cerveza rosada de los cumpleaños argentinos.
+Shandy de naranja|pi|d|cer:3,gna:3|Cerveza con gaseosa de naranja.
+Somaek|pi|d|cer:5,soj:1|Cerveza con soju, la mezcla coreana.
+IPA con pomelo|pi|d|ipa:4,jpo:2|Cerveza IPA con jugo de pomelo.
+Michelada de roja|pi|d|cro:6,jlm:1,pic:1|Michelada con cerveza roja.`,
 sho:`Shot de tequila|sh|d|teq:1|Tequila al pie. Sal y limón opcionales.
 Shot de vodka|sh|d|vod:1|Vodka helado, de un trago.
 Shot de mezcal|sh|d|mez:1|Mezcal: para besar, no para tragar.
@@ -519,7 +680,20 @@ Baby Guinness|sh|d|caf:2,cri:1|Parece una cervecita negra en miniatura.
 Kamikaze|sh|b|vod:1,tri:1,jlm:1|Vodka, naranja y lima, batido y directo.
 Cucaracha|sh|d|teq:1,caf:1|Tequila con licor de café, de un trago.
 Tequila Slammer|sh|d|teq:1,lil:1|Golpeás el vaso contra la barra y adentro.
-Mind Eraser|co|d|vod:1,caf:1,sod:2|Se toma con pajita de un tirón. Borra todo.`,
+Mind Eraser|co|d|vod:1,caf:1,sod:2|Se toma con pajita de un tirón. Borra todo.
+Lemon Drop Shot|sh|b|vod:1,jli:1,azu:1|Vodka, limón y azúcar de un trago.
+Shot de té verde|sh|b|wir:1,dur:1,lil:1|No tiene té: whisky irlandés, durazno y lima-limón.
+Shot de canela|sh|d|lca:1|Licor de canela picante.
+Anís|sh|d|ani:1|Licor de anís, de sobremesa.
+Licor 43|sh|d|l43:1|Licor dorado de 43 hierbas y vainilla.
+Bandera mexicana|sh|d|gra:1,teq:1,men:1|Granadina, tequila y menta: los colores de México.
+Monkey|sh|d|ban:1,cri:1|Licor de banana con crema irlandesa.
+Pantera Rosa|sh|b|vod:1,fru:1,cre:1|Shot cremoso de frutilla.
+Kamikaze azul|sh|b|vod:1,cur:1,jlm:1|El Kamikaze en versión azul.
+Nutty|sh|d|ave:1,cri:1|Avellana y crema irlandesa.
+Tequila con sal y limón|sh|d|teq:1,sal:1,jli:1|El ritual completo: sal, tequila y limón.
+Shot de manzana|sh|d|man:1|Licor de manzana verde bien helado.
+Shot de dulce de leche|sh|d|ddl:1|Licor de dulce de leche, el shot más argentino.`,
 cal:`Café espresso|ta|d|esq:1|Corto, intenso, italiano.
 Café americano|ta|d|esq:1,agu:3|Espresso estirado con agua caliente.
 Cortado|co|d|esq:3,lec:1|Café 'cortado' con un chorrito de leche.
@@ -546,7 +720,20 @@ Mate cocido con leche|ta|d|yer:1,lec:4|El mate cocido de la escuela.
 Hot Toddy|ta|d|sco:2,mie:1,jli:1,agu:4|Whisky, miel y limón caliente: remedio de abuela.
 Grog|ta|d|rno:2,agu:3,jli:1,azu:1|El ron caliente de los marineros.
 Vino caliente|ta|d|vti:3,jna:1,can:1,mie:1|Vino tinto caliente con especias: Navidad europea.
-Licor de café con leche|co|d|caf:1,lec:2|Dulce y frío, para la sobremesa.`,
+Licor de café con leche|co|d|caf:1,lec:2|Dulce y frío, para la sobremesa.
+Café con dulce de leche|ta|d|esq:2,lec:2,dul:1|Café con leche y una cucharada de dulce de leche.
+Café bombón|co|d|esq:2,lco:1|Espresso sobre leche condensada, de Valencia.
+Café vietnamita helado|al|d|esq:2,lco:1|Café fuerte con leche condensada y mucho hielo.
+Café con licor de avellana|ta|d|esq:3,ave:1|Café con un chorro de licor de avellana.
+Café de olla|ta|d|esq:3,can:1,azu:1|Café con canela y azúcar, a la mexicana.
+Té de jengibre|ta|d|te:2,jen:1,mie:1|Té con jengibre y miel, para la garganta.
+Té con limón|ta|d|te:3,jli:1|Una taza de té con limón.
+Submarino de dulce de leche|ta|d|lec:4,cho:1,dul:1|El submarino con dulce de leche.
+Leche con canela|ta|d|lec:4,can:1|Leche caliente con canela, para dormir.
+Café con ron|ta|d|esq:3,rno:1|Café caliente con ron oscuro.
+Eggnog|ta|b|lec:3,hue:1,azu:1,nuz:1,bou:1|El ponche de huevo de las fiestas, con whisky.
+Café con vainilla|ta|d|esq:2,lec:2,vai:1|Café con leche perfumado con vainilla.
+Chocolate con canela|ta|d|lec:3,cho:2,can:1|Chocolate caliente con canela, a la española.`,
 sin:`Vaso de agua|*|d|agu:1|El trago más importante de la noche.
 Jugo de naranja|al|d|jna:1|Exprimido, recién hecho.
 Una Coca|al|d|col:1|Cola bien fría con hielo.
@@ -574,7 +761,28 @@ Tónica con lima|al|d|ton:3,jlm:1|Burbujas amargas con lima.
 Soda con limón|al|d|sod:3,jli:1|Soda con un chorrito de limón.
 Espresso Tonic|al|d|esq:1,ton:3|Café sobre tónica con hielo: raro, pero de moda.
 Limonada de frutilla|al|d|agu:3,jli:2,alm:1,fru:1|Limonada rosada con frutillas.
-Tereré ruso|al|d|yer:1,jna:4|Tereré con jugo de naranja en vez de agua.`,
+Tereré ruso|al|d|yer:1,jna:4|Tereré con jugo de naranja en vez de agua.
+Limonada de jengibre|al|d|agu:3,jli:2,alm:1,jen:1|Limonada picantita con jengibre.
+Limonada de albahaca|al|d|agu:3,jli:2,alm:1,alb:1|Limonada con albahaca fresca.
+Agua de pepino|al|d|agu:4,pep:1,jlm:1|Agua fresca con pepino y lima.
+Agua de coco|al|d|aco:1|Agua de coco natural.
+Jugo de uva|al|d|juv:1|Jugo de uva bien frío.
+Jugo de sandía|al|d|jsa:1|Jugo de sandía recién hecho.
+Licuado de banana|al|l|pba:2,lec:3|El clásico licuado de banana con leche.
+Licuado de mango|al|l|pmg:2,lec:3|Mango licuado con leche.
+Smoothie de frutos rojos|al|l|pfr:3,lec:2|Frutos rojos licuados con leche.
+Banana split shake|al|l|lec:3,hel:2,pba:1,cho:1|Licuado de banana, helado y chocolate.
+Milkshake de dulce de leche|al|l|lec:3,hel:2,dul:1|El milkshake más argentino.
+Guaraná|al|d|gua:1|La gaseosa brasileña.
+Gaseosa de naranja|al|d|gna:1|Gaseosa de naranja con hielo.
+Cinderella|al|b|jna:2,jan:2,jli:1,sod:1|El cóctel sin alcohol de la Cenicienta.
+Virgin Mule|cu|d|gib:4,jlm:1,hmt:1|Ginger beer con lima y menta, sin vodka.
+Limonada de sandía|al|d|jsa:3,jli:1,alm:1|Limonada roja de sandía.
+Sunset de mango|hu|d|pmg:2,jna:2,gra:1|Mango, naranja y granadina: un atardecer sin alcohol.
+Tónica con pepino|ba|d|ton:3,pep:1|Tónica con pepino, como un gin tonic sin gin.
+Agua de coco con ananá|hu|d|aco:3,jan:2|Agua de coco con ananá, bien tropical.
+Limonada de romero|al|d|agu:3,jli:2,alm:1,rom:1|Limonada con una ramita de romero.
+Licuado de frutilla y banana|al|l|fru:1,pba:1,lec:3|El licuado de frutilla y banana de siempre.`,
 sec:`Aire puro|*|d||A veces, menos es más. Muchísimo menos.
 Licuado del caos|*|d||Meté de todo. Pero de TODO.
 Poción de dragón|hu|b|abs:1,gra:1,pic:1,ene:2|Fuego, sangre y un rayo verde, batidos en copa tropical.
@@ -590,7 +798,10 @@ Chocolate de Doña Rosa|ta|d|lec:3,cho:1,can:1,mie:1|Ganate el cariño de Doña 
 Ron del Capitán|co|r|rno:3,mie:1,can:1|Navegá con El Capitán hasta el final de su historia.
 Remix|al|d|ene:2,cur:1,lil:2|Seguí el set de DJ Ramiro hasta el último tema.
 El Cordobés|al|d|fer:2,col:2|Mitad y mitad, como lo toman en la Docta.
-Fantasma|co|r|agu:1,sod:1,ton:1|Tres cosas transparentes, revueltas en vaso corto.`,
+Fantasma|co|r|agu:1,sod:1,ton:1|Tres cosas transparentes, revueltas en vaso corto.
+Lava volcánica|hu|l|pfr:2,lca:1,pic:1|Fuego frutal que quema: frutos rojos, canela picante y ají, licuado.
+Ambrosía|fl|r|mie:1,prs:2,vai:1|Miel, burbujas italianas y vainilla, revuelto con delicadeza.
+Matefer|ta|d|yer:1,agu:4,fer:1|Una combinación que solo se le ocurre a un argentino a las 4 de la mañana.`,
 nav:`Ponche navideño|ta|b|lec:3,rno:1,azu:1,can:1|Leche, ron, azúcar y canela batidos: el ponche de las fiestas.
 Sidra con helado|fl|d|sid:3,hel:1|Sidra con una bocha de helado, clásico de las mesas navideñas argentinas.
 Clericó de espumante|vi|d|esp:3,fru:1,jna:1|Burbujas con frutas para la noche del 24.
@@ -612,7 +823,7 @@ const xmasOn=()=>{const d=new Date(),m=d.getMonth(),dd=d.getDate();return(m===11
 
 /* ================= GUARDADO ================= */
 const KEY='bartender3d_v1';
-const fresh=()=>({v:1,disc:{},rev:{},ach:{},coins:0,used:{},gl:{},own:{},eq:{wall:'verde',bar:'madera',luz:'calida',gato:'nada'},daily:{},inv:{},car:{un:1,st:{}},story:{},gift:{},snd:true,night:false,st:{vip:0,happy:0,dj:0,flair:0,flairP:0,gifts:0,served:0,fails:0,b:0,r:0,l:0,cust:0,perfect:0,streak:0,streakMax:0,earned:0,nopeek:0,fast:0,bell:0,cat:0,night:0,broken:0,overflow:0,bond:0,reveal:0,water:0,goldSeen:0}});
+const fresh=()=>({v:1,disc:{},rev:{},ach:{},coins:0,used:{},gl:{},own:{},eq:{wall:'verde',bar:'madera',luz:'calida',gato:'nada'},daily:{},inv:{},car:{un:1,st:{}},story:{},gift:{},snd:true,night:false,st:{bart:0,vip:0,happy:0,dj:0,flair:0,flairP:0,gifts:0,served:0,fails:0,b:0,r:0,l:0,cust:0,perfect:0,streak:0,streakMax:0,earned:0,nopeek:0,fast:0,bell:0,cat:0,night:0,broken:0,overflow:0,bond:0,reveal:0,water:0,goldSeen:0}});
 let S=fresh();
 function load(d){
   let o=null;
@@ -676,7 +887,7 @@ const TIERS=[1.42,2.2,2.98];
 TIERS.forEach(y=>{const p=new THREE.Mesh(new THREE.BoxGeometry(4.4,.06,.5),plankM);p.position.set(0,y-.03,-2.1);scene.add(p);const lip=new THREE.Mesh(new THREE.BoxGeometry(4.4,.03,.02),new THREE.MeshStandardMaterial({color:'#e8b04a',metalness:.8,roughness:.3}));lip.position.set(0,y,-1.85);scene.add(lip)});
 [-2.22,2.22].forEach(x=>{const s=new THREE.Mesh(new THREE.BoxGeometry(.08,2.2,.5),plankM);s.position.set(x,2.3,-2.1);scene.add(s)});
 // barra
-const counterTop=new THREE.Mesh(new THREE.BoxGeometry(9,.1,1.9),new THREE.MeshStandardMaterial({map:woodTex('#5a2e18','25,10,4',[4,1]),roughness:.35,metalness:.05}));counterTop.position.set(0,.95,.6);scene.add(counterTop);const counterWood=counterTop.material.map;
+const counterTop=new THREE.Mesh(new THREE.BoxGeometry(9,.1,1.5),new THREE.MeshStandardMaterial({map:woodTex('#5a2e18','25,10,4',[4,1]),roughness:.35,metalness:.05}));counterTop.position.set(0,.95,.8);scene.add(counterTop);const counterWood=counterTop.material.map;
 const counterFront=new THREE.Mesh(new THREE.BoxGeometry(9,.9,.1),new THREE.MeshStandardMaterial({map:woodTex('#4a2614','20,8,3',[6,1]),roughness:.7}));counterFront.position.set(0,.45,1.5);scene.add(counterFront);
 const rail=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,9,10),new THREE.MeshStandardMaterial({color:'#e8b04a',metalness:.9,roughness:.25}));rail.rotation.z=Math.PI/2;rail.position.set(0,.25,1.62);scene.add(rail);
 const mat=new THREE.Mesh(new THREE.BoxGeometry(.9,.012,.6),new THREE.MeshStandardMaterial({color:'#1b1b1b',roughness:.9}));mat.position.set(0,1.006,.9);scene.add(mat);
@@ -719,14 +930,28 @@ const BOT={};INGL.forEach(i=>{const b=makeBottle(i);b.visible=false;BOT[i.id]=b;
 let curCat='d';
 const goldUnlocked=()=>NORMAL.filter(r=>S.disc[r.id]).length>=100;
 function catIngs(c){return INGL.filter(i=>i.cat===c&&(i.id!=='oro'||goldUnlocked()))}
+let shelfPage=0,SHL=[];
+function perRow(){return cam.aspect<.8?5:6}
+function pageOf(id){return Math.max(0,Math.floor(catIngs(curCat).findIndex(i=>i.id===id)/(perRow()*3)))}
 function layoutShelf(anim){
   INGL.forEach(i=>{const b=BOT[i.id];if(!b.userData.flying)b.visible=false});
-  const list=catIngs(curCat),per=8;
+  const all=catIngs(curCat),per=perRow(),pp=per*3,pages=Math.max(1,Math.ceil(all.length/pp));shelfPage=Math.max(0,Math.min(shelfPage,pages-1));
+  const list=all.slice(shelfPage*pp,shelfPage*pp+pp),sp=Math.min(.86,4.2/per),lab=document.getElementById('labels');
+  lab.innerHTML='';SHL=[];SHL.sp=sp;
   list.forEach((i,k)=>{const row=Math.floor(k/per),inRow=Math.min(per,list.length-row*per),col=k%per;const b=BOT[i.id];
-    const x=(col-(inRow-1)/2)*.48,y=TIERS[row]+b.userData.h/2;b.userData.home=new V3(x,y,-2.1);
+    const x=(col-(inRow-1)/2)*sp,y=TIERS[row]+b.userData.h/2;b.userData.home=new V3(x,y,-2.1);
+    const el=document.createElement('div');el.className='bl';el.textContent=i.n;el.style.opacity=0;lab.appendChild(el);SHL.push({el,b});
     if(b.userData.flying)return;b.position.copy(b.userData.home);b.rotation.set(0,0,0);b.visible=true;
     if(anim){b.scale.setScalar(.01);tween(.25+k*.02,p=>b.scale.setScalar(easeBack(p)))}else b.scale.setScalar(1)});
+  const nav=document.getElementById('shNav');nav.style.display=pages>1?'flex':'none';document.getElementById('shPg').textContent=(shelfPage+1)+'/'+pages;
 }
+const tmpV=new V3();
+function updateLabels(){if(!SHL.length)return;const W=innerWidth,H=innerHeight;
+  tmpV.set(0,TIERS[1],-2.1).project(cam);const x0=tmpV.x;tmpV.set(SHL.sp,TIERS[1],-2.1).project(cam);const w=Math.max(46,(tmpV.x-x0)*W/2-6);
+  if(Math.abs(w-(SHL.w||0))>1){SHL.w=w;SHL.forEach(o=>o.el.style.maxWidth=w+'px')}
+  SHL.forEach(o=>{const b=o.b;if(!b.visible||b.userData.flying||b.scale.x<.6){o.el.style.opacity=0;return}tmpV.copy(b.position);tmpV.y-=b.userData.h*.12;tmpV.project(cam);o.el.style.opacity=1;o.el.style.transform=`translate(${((tmpV.x+1)/2*W).toFixed(1)}px,${((1-tmpV.y)/2*H).toFixed(1)}px) translate(-50%,-50%)`})}
+function shelfGo(d){const pages=Math.max(1,Math.ceil(catIngs(curCat).length/(perRow()*3)));if(pages<2)return;shelfPage=(shelfPage+d+pages)%pages;layoutShelf(true);SND.pop()}
+
 
 /* ---------- vaso ---------- */
 const GX=0,GY=1.0,GZ=.9,GS=1.5;
@@ -773,7 +998,7 @@ const metal=new THREE.MeshStandardMaterial({color:'#d9dde2',metalness:1,roughnes
 const bell=new THREE.Group();{const base=new THREE.Mesh(new THREE.CylinderGeometry(.1,.11,.03,24),new THREE.MeshStandardMaterial({color:'#2a1a10',roughness:.5}));base.position.y=.015;const dome=new THREE.Mesh(new THREE.SphereGeometry(.085,24,12,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:'#f2c14e',metalness:1,roughness:.2}));dome.position.y=.03;const btn=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.04,8),dome.material);btn.position.y=.13;bell.add(base,dome,btn)}
 bell.position.set(1.05,1.0,.55);bell.traverse(o=>o.userData.tap='bell');scene.add(bell);
 const radio=new THREE.Group();{const wd=new THREE.MeshStandardMaterial({color:'#8a4b26',roughness:.5});const box=new THREE.Mesh(new THREE.BoxGeometry(.34,.2,.13),wd);box.position.y=.1;const gr=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.01,20),new THREE.MeshStandardMaterial({color:'#2a1a10',roughness:.9}));gr.rotation.x=Math.PI/2;gr.position.set(-.07,.1,.066);const dial=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.02,16),new THREE.MeshStandardMaterial({color:'#f2c14e',metalness:.8,roughness:.3}));dial.rotation.x=Math.PI/2;dial.position.set(.09,.12,.07);const led=new THREE.Mesh(new THREE.SphereGeometry(.013,8,6),new THREE.MeshBasicMaterial({color:'#331111'}));led.position.set(.09,.05,.068);led.name='led';const ant=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.25,5),metal);ant.position.set(.12,.3,-.03);ant.rotation.z=-.4;radio.add(box,gr,dial,led,ant)}
-radio.position.set(.92,1.0,.02);radio.rotation.y=-.35;radio.traverse(o=>o.userData.tap='radio');scene.add(radio);
+radio.position.set(.92,1.0,.22);radio.rotation.y=-.35;radio.traverse(o=>o.userData.tap='radio');scene.add(radio);
 // gato
 const cat=new THREE.Group();{const fur=new THREE.MeshStandardMaterial({color:'#f0a35a',roughness:.9}),dark=new THREE.MeshStandardMaterial({color:'#222'});const body=new THREE.Mesh(new THREE.SphereGeometry(.16,20,14),fur);body.scale.set(1.3,.75,.9);body.position.y=.12;const head=new THREE.Mesh(new THREE.SphereGeometry(.1,20,14),fur);head.position.set(.17,.2,.02);const e1=new THREE.Mesh(new THREE.ConeGeometry(.035,.07,4),fur);e1.position.set(.15,.3,.06);const e2=e1.clone();e2.position.z=-.03;
 const ey1=new THREE.Mesh(new THREE.SphereGeometry(.012,8,6),dark);ey1.position.set(.24,.22,.06);const ey2=ey1.clone();ey2.position.z=-.01;ey1.scale.y=ey2.scale.y=.3;
@@ -787,6 +1012,51 @@ spoon.visible=false;glassHold.add(spoon);
 const blender=new THREE.Group();const blendLiqM=new THREE.MeshStandardMaterial({color:'#fff',roughness:.3});{const base=new THREE.Mesh(new THREE.BoxGeometry(.26,.16,.26),new THREE.MeshStandardMaterial({color:'#c4243c',roughness:.4}));base.position.y=.08;const jar=new THREE.Mesh(new THREE.CylinderGeometry(.13,.09,.38,20,1,true),glassM);jar.position.y=.35;const lq=new THREE.Mesh(new THREE.CylinderGeometry(.11,.085,.2,20),blendLiqM);lq.position.y=.27;lq.name='lq';const lid=new THREE.Mesh(new THREE.CylinderGeometry(.135,.135,.03,20),new THREE.MeshStandardMaterial({color:'#222'}));lid.position.y=.55;blender.add(base,jar,lq,lid)}
 blender.visible=false;scene.add(blender);
 const stream=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1,8),new THREE.MeshStandardMaterial({color:'#fff',transparent:true,opacity:.9}));stream.visible=false;scene.add(stream);
+
+/* ---------- bartender ---------- */
+const BHOME={x:1.5,z:-.22};const bart=new THREE.Group();const B={sh:{},el:{}};
+{const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.65});const skin=M('#f0c08a'),shirt=M('#f6f4ee'),vest=M('#7a1c2c'),dark=M('#1a1a1a'),hairM=M('#2a1a10');
+ const legs=new THREE.Mesh(new THREE.CylinderGeometry(.17,.15,.9,12),M('#22252a'));legs.position.y=.45;
+ const torso=new THREE.Mesh(new THREE.CylinderGeometry(.2,.23,.64,18),shirt);torso.position.y=1.22;B.torso=torso;
+ const vs=new THREE.Mesh(new THREE.CylinderGeometry(.208,.238,.5,18,1,false,.45,Math.PI*2-.9),vest);vs.position.y=1.16;
+ const bt1=new THREE.Mesh(new THREE.ConeGeometry(.04,.07,8),dark);bt1.rotation.z=Math.PI/2;bt1.position.set(-.035,1.5,.19);const bt2=bt1.clone();bt2.rotation.z=-Math.PI/2;bt2.position.x=.035;
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.08,10),skin);neck.position.y=1.55;
+ const head=new THREE.Group();head.position.y=1.71;B.head=head;
+ const hs=new THREE.Mesh(new THREE.SphereGeometry(.16,24,16),skin);const hr=new THREE.Mesh(new THREE.SphereGeometry(.168,24,12,0,Math.PI*2,0,Math.PI/2.3),hairM);hr.position.set(0,.01,-.012);hr.rotation.x=-.2;
+ const must=new THREE.Mesh(new THREE.BoxGeometry(.13,.028,.03),hairM);must.position.set(0,-.045,.15);
+ const eM=M('#111');const e1=new THREE.Mesh(new THREE.SphereGeometry(.02,10,8),eM);e1.position.set(.055,.02,.145);const e2=e1.clone();e2.position.x=-.055;
+ const b1=new THREE.Mesh(new THREE.BoxGeometry(.055,.013,.012),hairM);b1.position.set(.055,.065,.15);const b2=b1.clone();b2.position.x=-.055;B.brow=[b1,b2];
+ const mouth=new THREE.Mesh(new THREE.TorusGeometry(.04,.009,6,14,Math.PI),M('#7a2020'));mouth.position.set(0,-.085,.148);mouth.rotation.z=Math.PI;B.mouth=mouth;
+ head.add(hs,hr,must,e1,e2,b1,b2,mouth);
+ [1,-1].forEach(sd=>{const shg=new THREE.Group();shg.position.set(sd*.25,1.46,0);shg.rotation.z=sd*.08;const up=new THREE.Mesh(new THREE.CylinderGeometry(.055,.048,.32,10),shirt);up.position.y=-.16;const elg=new THREE.Group();elg.position.y=-.32;const fa=new THREE.Mesh(new THREE.CylinderGeometry(.046,.04,.28,10),shirt);fa.position.y=-.14;const hd=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),skin);hd.position.y=-.3;elg.add(fa,hd);shg.add(up,elg);bart.add(shg);B.sh[sd]=shg;B.el[sd]=elg});
+ bart.add(legs,torso,vs,bt1,bt2,neck,head)}
+bart.position.set(BHOME.x,0,BHOME.z);bart.rotation.y=-.3;bart.scale.setScalar(1.12);bart.traverse(o=>o.userData.tap='bart');scene.add(bart);
+function armPose(sd,x,e){B.sh[sd].rotation.x=x;B.el[sd].rotation.x=e}
+function bartTo(x,z,d){const f=bart.position.clone(),t=new V3(x,0,z);if(f.distanceTo(t)<.02)return Promise.resolve();bart.rotation.y=Math.atan2(t.x-f.x,t.z-f.z)*.5;return tween(d,p=>{const e=ease(p);bart.position.lerpVectors(f,t,e);bart.position.y=Math.abs(Math.sin(p*Math.PI*4))*.03;armPose(1,Math.sin(p*Math.PI*4)*.3,0);armPose(-1,-Math.sin(p*Math.PI*4)*.3,0)}).then(()=>{bart.position.y=0;armPose(1,0,0);armPose(-1,0,0)})}
+function bartFace(m){const mo=B.mouth;mo.rotation.z=m==='bad'?0:Math.PI;mo.position.y=m==='bad'?-.1:-.085;mo.scale.set(m==='wow'?1.3:1,m==='wow'?1.7:m==='meh'?.35:1,1);B.brow[0].rotation.z=m==='bad'?-.45:0;B.brow[1].rotation.z=m==='bad'?.45:0;B.brow.forEach(b=>b.position.y=m==='wow'?.085:.065)}
+let bubT=0;const bubEl=document.getElementById('bub');
+function bartSay(t,ms){bubEl.textContent=t;bubEl.style.display='block';clearTimeout(bubT);bubT=setTimeout(()=>bubEl.style.display='none',ms||2600)}
+const pickA=a=>a[Math.floor(Math.random()*a.length)];
+const BL={s3:['¡Perfecto! Ni yo lo hago mejor.','¡Esto es una obra de arte!','¡Espectacular! Tres estrellas.','¡Uff, qué trago!'],s2:['¡Muy rico! Casi perfecto.','Está bueno, pero se puede mejorar.','¡Rico! Fijate el vaso o el método.'],s1:['Mmm… las proporciones no me cierran.','Zafa, pero le falta algo.','Se reconoce, pero está desbalanceado.'],fail:['¡Puaj! ¿Qué es esto?','Esto no existe… y con razón.','Mmm… raro. Muy raro.','¡Me arde la garganta!'],sec:['¡¿Qué es esto?! ¡Un trago secreto!','¡No puede ser! ¡Descubriste un secreto!'],inv:['¡Ah, tu invento! Sigue igual de bueno.','Tu receta propia… ¡me encanta!'],talk:['¿Qué te sirvo?','Probá mezclar algo raro: capaz descubrís un secreto.','El gato duerme todo el día. No lo despiertes… o sí.','¿Sabías que el Negroni lleva partes iguales?','Si tocás la campana muchas veces, pasa algo.','En Pedidos se gana buena propina.','Yo arranqué lavando copas, ¿eh?','Cada trago tiene su vaso. Ojo con eso.','La radio tiene tango y cumbia. Probala.','¿Viste que hay más botellas si pasás de página?']};
+function react(res){let mood,t;
+  if(res.inv){mood='happy';t=pickA(BL.inv)}else if(res.fail){mood='bad';t=pickA(BL.fail)}else if(res.r.id==='aire-puro'){mood='meh';t='Probé… nada. Riquísimo el aire.'}else if(res.r.sec){mood='wow';t=pickA(BL.sec)}else{mood=res.stars===3?'wow':res.stars===2?'happy':'meh';t=pickA(BL['s'+res.stars])}
+  bartFace(mood);bartSay(t,2800);
+  if(mood==='wow')tween(.9,p=>{bart.position.y=Math.abs(Math.sin(p*Math.PI*2))*.14;B.sh[1].rotation.z=.08+2.5*Math.sin(p*Math.PI);B.sh[-1].rotation.z=-.08-2.5*Math.sin(p*Math.PI)}).then(()=>{bart.position.y=0});
+  else if(mood==='bad')tween(.9,p=>{B.head.rotation.y=Math.sin(p*Math.PI*6)*.4}).then(()=>B.head.rotation.y=0);
+  else tween(.6,p=>{B.head.rotation.x=Math.sin(p*Math.PI*2)*.18}).then(()=>B.head.rotation.x=0);
+  setTimeout(()=>bartFace('n'),3200)}
+async function taste(res){
+  const bx=.36,bz=-.2;await bartTo(bx,bz,.5);bart.rotation.y=0;
+  const g0=new V3(GX,GY,GZ),g1=new V3(bx-.02,GY,.24),g2=new V3(bx,1.5,bz+.42);
+  await tween(.45,p=>{const e=ease(p);glassG.position.lerpVectors(g0,g1,e);glassG.scale.setScalar(GS+(1.05-GS)*e)});
+  await tween(.4,p=>{const e=ease(p);glassG.position.lerpVectors(g1,g2,e);glassG.rotation.x=-.75*e;armPose(1,-1.25*e,-.7*e)});
+  noise(.5,500,.7,.12);
+  await tween(.6,p=>{glassG.rotation.x=-.75-Math.sin(p*Math.PI)*.25});
+  await tween(.35,p=>{const e=ease(p);glassG.position.lerpVectors(g2,g1,e);glassG.rotation.x=-.75*(1-e);armPose(1,-1.25*(1-e),-.7*(1-e))});
+  glassG.rotation.x=0;react(res);
+  await tween(.4,p=>{const e=ease(p);glassG.position.lerpVectors(g1,g0,e);glassG.scale.setScalar(1.05+(GS-1.05)*e)});
+  await wait(.6);bartTo(BHOME.x,BHOME.z,.6).then(()=>{bart.rotation.y=-.3});
+}
 
 /* ---------- cliente ---------- */
 const NAMES=['Lucía','Mateo','Valen','Santi','Cami','Tomi','Abril','Nico','Martina','Bauti','Sofi','Juanma','Doña Rosa','El Tano','Pipo','Ludmila','Facu','Mica','Don Carlos','Agus','Flor','Lauti','Rocío','Joaco'];
@@ -876,6 +1146,7 @@ function addIng(id){
   if(G.lock)return;
   const g=GL[G.glass];
   if(totMix()+1>g.cap){S.st.overflow++;save();msg('¡Se rebalsa! Ese vaso no da para más.');SND.fail();spill();checkAch();return}
+  if(ING[id].cat===curCat&&!BOT[id].visible&&!BOT[id].userData.flying){shelfPage=pageOf(id);layoutShelf(false)}
   G.mix[id]=(G.mix[id]||0)+1;S.used[id]=1;
   if(G.method){G.method=null;G.frothy=false;G.frozen=false;showLiquid()}
   enqueue(id);renderMix();updChips();save();
@@ -901,13 +1172,13 @@ async function doMethod(m){
 async function drain(d){const f=sumMix(VIS)/GL[G.glass].cap;await tween(d,p=>renderLiquid(VIS,f*(1-p)))}
 async function refill(d){const f=sumMix(VIS)/GL[G.glass].cap;await tween(d,p=>renderLiquid(VIS,f*p))}
 async function methodShake(col){
-  const top=glassTop();shaker.visible=true;shaker.rotation.set(0,0,0);const p0=new V3(GX+.6,GY,GZ-.1);shaker.position.copy(p0);shaker.scale.setScalar(.01);
+  await bartTo(.62,-.2,.4);bart.rotation.y=0;const top=glassTop();shaker.visible=true;shaker.rotation.set(0,0,0);const p0=new V3(.62,GY+.2,.22);shaker.position.copy(p0);shaker.scale.setScalar(.01);
   await tween(.25,p=>shaker.scale.setScalar(easeBack(p)));await drain(.3);
-  SND.shake();await tween(1.1,p=>{shaker.position.set(p0.x,GY+.35+Math.sin(p*Math.PI*10)*.12,p0.z);shaker.rotation.z=Math.sin(p*Math.PI*10)*.35});
+  SND.shake();await tween(1.1,p=>{shaker.position.set(p0.x,GY+.35+Math.sin(p*Math.PI*10)*.12,p0.z);shaker.rotation.z=Math.sin(p*Math.PI*10)*.35;const a=-1.15+Math.sin(p*Math.PI*10)*.25;armPose(1,a,-.5);armPose(-1,a,-.5)});armPose(1,0,0);armPose(-1,0,0);
   const pp=new V3(GX+.28,top+.12,GZ);await tween(.3,p=>{shaker.position.lerpVectors(new V3(p0.x,GY+.35,p0.z),pp,ease(p));shaker.rotation.z=2.1*ease(p)});
   stream.material.color.copy(col);stream.visible=true;SND.pour();
   await tween(.45,p=>{const e=renderLiquid(VIS,sumMix(VIS)/GL[G.glass].cap*p);const mouthY=pp.y+.18,ly=GY+liqTopLocal*GS,len=Math.max(.02,mouthY-ly);stream.scale.set(1,len,1);stream.position.set(GX+.04,ly+len/2,GZ)});
-  stream.visible=false;await tween(.25,p=>{shaker.rotation.z=2.1*(1-p);shaker.scale.setScalar(1-p)});shaker.visible=false;
+  stream.visible=false;await tween(.25,p=>{shaker.rotation.z=2.1*(1-p);shaker.scale.setScalar(1-p)});shaker.visible=false;bartTo(BHOME.x,BHOME.z,.5).then(()=>{bart.rotation.y=-.3});
 }
 async function methodStir(){
   const top=GL[G.glass].o[GL[G.glass].o.length-1][1];spoon.visible=true;SND.stir();
@@ -987,9 +1258,7 @@ async function serve(){
     else{S.st.streak=0;custReact(false)}
     G.order=null;$('#order').style.display='none'}
   save();renderTop();
-  const st0=glassG.position.clone();
-  await tween(.8,p=>{const e=ease(p);glassG.position.set(st0.x,st0.y+Math.sin(e*Math.PI)*.12,st0.z+e*.2);glassHold.rotation.y=e*Math.PI*2});
-  glassHold.rotation.y=0;
+  await taste(res);
   showResult(res,isNew,orderOk,tip,{dailyBonus,vipFail,story:storyMsg});renderHud();
   if(tip||dailyBonus)SND.coin();
   checkAch();
@@ -1020,7 +1289,7 @@ function showResult(res,isNew,orderOk,tip,ex={}){
 async function nextRound(){
   $('#ovRes').classList.remove('on');
   await tween(.25,p=>glassG.scale.setScalar(GS*(1-p*.95)));
-  glassG.position.set(GX,GY,GZ);G.mix={};VIS={};G.method=null;G.frothy=G.frozen=false;clearGarnish();showLiquid();
+  glassG.position.set(GX,GY,GZ);glassG.rotation.set(0,0,0);G.mix={};VIS={};G.method=null;G.frothy=G.frozen=false;clearGarnish();showLiquid();
   await tween(.3,p=>glassG.scale.setScalar(GS*(.05+.95*easeBack(p))));
   G.lock=false;renderMix();updChips();renderDaily();
   if(goldUnlocked()&&!S.st.goldSeen){S.st.goldSeen=1;save();toast('<b>Algo brilla en el estante de licores…</b>','msg',3500);if(curCat==='l'){layoutShelf(true);renderChips()}}
@@ -1154,6 +1423,8 @@ const ACH=[
  {id:'fl20',n:'Show de barra',d:'Completá 20 flairs.',t:'p',p:()=>cnt(S.st.flair||0,20)},
  {id:'navall',n:'Espíritu navideño',d:'Descubrí todos los tragos de Navidad (evento del 20/12 al 6/1).',t:'o',ev:1,p:()=>cnt(EVENT.filter(r=>S.disc[r.id]).length,EVENT.length)},
  {id:'gift',n:'¡Jo jo jo!',d:'Abrí un regalo del arbolito (evento del 20/12 al 6/1).',t:'b',ev:1,c:()=>(S.st.gifts||0)>0},
+ {id:'bart',n:'Charla de barra',d:'Hablá 10 veces con el bartender.',t:'b',h:1,p:()=>cnt(S.st.bart||0,10)},
+ {id:'cata',n:'Paladar fino',d:'Que el bartender pruebe 200 tragos.',t:'p',p:()=>cnt(S.st.served,200)},
  {id:'plat',n:'Dios del bar',d:'Conseguí todos los demás trofeos (los del evento de Navidad no cuentan).',t:'pl',c:()=>ACH.every(a=>a.id==='plat'||a.ev||S.ach[a.id])}
 ];
 const achDone=a=>a.c?a.c():(()=>{const [x,y]=a.p();return x>=y})();
@@ -1260,7 +1531,7 @@ const LEVELS=[
 ];
 const CAR={lvl:null,served:0,ok:0,perfect:0};
 function renderHud(){const el=$('#carHud');if(G.mode!=='car'||CAR.lvl==null){el.style.display='none';return}const L=LEVELS[CAR.lvl];el.style.display='block';el.innerHTML=`<b>${CAR.lvl+1}. ${esc(L.n)}</b><br>Cliente ${Math.min(CAR.served+1,L.k)}/${L.k} · Aciertos ${CAR.ok}/${L.need}`}
-function placeFloat(){const h=$('#panel').offsetHeight+10;$('#carHud').style.bottom=h+'px';$('#flairBtn').style.bottom=h+'px'}
+function placeFloat(){const h=$('#panel').offsetHeight+10;$('#shNav').style.bottom=h+'px';$('#carHud').style.bottom=h+'px';$('#flairBtn').style.bottom=h+'px'}
 function renderLvl(){$('#lvlList').innerHTML=LEVELS.map((L,i)=>{const lk=i>=S.car.un,st=S.car.st[i]||0;return `<button class="lv${lk?' lk':''}" data-l="${i}"><span class="n">${i+1}</span><div><b>${esc(L.n)}</b><p>${lk?'Bloqueado: pasá el nivel anterior.':esc(L.d)+' Meta: atendé '+L.k+' clientes y acertá '+L.need+'.'}</p></div>${st?starsHTML(st):''}</button>`}).join('')}
 function startShift(i){CAR.lvl=i;CAR.served=0;CAR.ok=0;CAR.perfect=0;applyTheme(LEVELS[i].th);renderHud();const L=LEVELS[i];toast(`<b>Nivel ${i+1}: ${esc(L.n)}. Atendé ${L.k} clientes y acertá al menos ${L.need}.</b>`,'msg',3800);setTimeout(()=>{if(G.mode==='car')newCustomer()},700)}
 function endShift(){const i=CAR.lvl,L=LEVELS[i];if(G.order){clearInterval(G.order.iv);G.order=null}$('#order').style.display='none';
@@ -1332,7 +1603,7 @@ function buildXmas(){if(!xmasOn())return;
   const star=new THREE.Mesh(new THREE.OctahedronGeometry(.05),new THREE.MeshBasicMaterial({color:'#ffd34d'}));star.position.y=.7;star.name='star';tree.add(star);
   const cols=['#ff3b5c','#f2c14e','#3a86ff','#ffffff'];for(let k=0;k<12;k++){const y=.12+Math.random()*.45,r=(.64-y)*.42+.02,a=Math.random()*6.28;const o=new THREE.Mesh(new THREE.SphereGeometry(.022,8,6),new THREE.MeshStandardMaterial({color:cols[k%4],metalness:.6,roughness:.3}));o.position.set(Math.cos(a)*r,y,Math.sin(a)*r);tree.add(o)}
   const gift=new THREE.Mesh(new THREE.BoxGeometry(.14,.1,.14),new THREE.MeshStandardMaterial({color:'#d62839'}));gift.position.set(.24,.05,.12);const rib=new THREE.Mesh(new THREE.BoxGeometry(.145,.105,.03),new THREE.MeshStandardMaterial({color:'#f2c14e'}));rib.position.copy(gift.position);tree.add(gift,rib);
-  tree.position.set(-1.3,1.0,-.15);tree.traverse(o=>o.userData.tap='tree');xmasG.add(tree);xtree=tree;
+  tree.position.set(-1.3,1.0,.25);tree.traverse(o=>o.userData.tap='tree');xmasG.add(tree);xtree=tree;
   const cl=['#ff3b5c','#3aff7a','#ffd34d','#4fc3ff'];TIERS.forEach((y,ti)=>{for(let k=0;k<18;k++){const b=new THREE.Mesh(new THREE.SphereGeometry(.018,6,5),new THREE.MeshBasicMaterial({color:cl[(k+ti)%4]}));b.position.set(-2.1+k*(4.2/17),y-.05-Math.abs(Math.sin(k*.9))*.04,-1.84);b.userData.c=new THREE.Color(cl[(k+ti)%4]);b.userData.k=k+ti;xmasG.add(b);garland.push(b)}});
   const n=160,pos=new Float32Array(n*3);for(let k=0;k<n;k++){pos[k*3]=(Math.random()-.5)*8;pos[k*3+1]=Math.random()*4.5;pos[k*3+2]=-2.3+Math.random()*3.8}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));snow=new THREE.Points(geo,new THREE.PointsMaterial({color:'#ffffff',size:.035,transparent:true,opacity:.8}));xmasG.add(snow)}
@@ -1341,11 +1612,12 @@ function buildXmas(){if(!xmasOn())return;
 $('#mCar').onclick=()=>{if(G.lock)return;renderLvl();openOv('#ovLvl')};
 $('#lvlList').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;const i=+b.dataset.l;if(i>=S.car.un){msg('Primero pasá el nivel anterior.');return}$('#ovLvl').classList.remove('on');setMode('car',i)});
 $('#flairBtn').onclick=()=>doFlair();
+$('#shPrev').onclick=()=>shelfGo(-1);$('#shNext').onclick=()=>shelfGo(1);
 $('#coins').onclick=()=>{renderShop();openOv('#ovShop')};
 $('#shopList').addEventListener('click',e=>{const b=e.target.closest('[data-sh]');if(b)shopClick(b.dataset.sh)});
 function openOv(id){$(id).classList.add('on')}
 document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o&&o.id!=='ovRes'&&o.id!=='ovCar')o.classList.remove('on');if(e.target.closest('[data-close]'))o.classList.remove('on')}));
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;curCat=b.dataset.c;renderTabs();renderChips();layoutShelf(true);SND.pop()});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;curCat=b.dataset.c;shelfPage=0;renderTabs();renderChips();layoutShelf(true);SND.pop()});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){ac();addIng(b.dataset.i)}});
 $('#aGlass').onclick=()=>{$('#glassGrid').innerHTML=GORD.map(k=>`<button data-g="${k}" class="${k===G.glass?'on':''}">${glassSVG(k)}${esc(GL[k].n)}</button>`).join('');openOv('#ovGlass')};
 $('#glassGrid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('#ovGlass').classList.remove('on');setGlass(b.dataset.g)});
@@ -1364,14 +1636,15 @@ $('#list').addEventListener('click',e=>{const dl=e.target.closest('[data-del]');
 // taps en 3D
 const ray=new THREE.Raycaster(),ptr=new V2();let down=null;
 R3.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};ac()});
-R3.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>10){down=null;return}down=null;
+R3.domElement.addEventListener('pointerup',e=>{if(down){const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.abs(dx)>60&&Math.abs(dy)<60){down=null;shelfGo(dx<0?1:-1);return}}if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>10){down=null;return}down=null;
   const r=R3.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,cam);
-  const objs=[neonSign,bell,cat,glassG,radio];if(xtree)objs.push(xtree);INGL.forEach(i=>{const b=BOT[i.id];if(b.visible&&!b.userData.flying)objs.push(b)});
+  const objs=[neonSign,bell,cat,glassG,radio,bart];if(xtree)objs.push(xtree);INGL.forEach(i=>{const b=BOT[i.id];if(b.visible&&!b.userData.flying)objs.push(b)});
   const hit=ray.intersectObjects(objs,true)[0];if(!hit)return;let o=hit.object;while(o&&!o.userData.tap)o=o.parent;if(!o)return;
   const t=o.userData.tap;
   if(t==='bottle'){let b=o;while(b&&!b.userData.ing)b=b.parent;if(b)addIng(b.userData.ing)}
   else if(t==='bell'){S.st.bell++;SND.ding();const y=bell.position.y;tween(.3,p=>{bell.scale.set(1+Math.sin(p*Math.PI)*.15,1-Math.sin(p*Math.PI)*.2,1+Math.sin(p*Math.PI)*.15)});if(G.mode==='libre'&&S.st.bell%10===0)msg('¡Ding! Nadie vino… probá el modo Pedidos.');save();checkAch()}
   else if(t==='cat'){S.st.cat++;SND.meow();const y0=TIERS[2];tween(.45,p=>{cat.position.y=y0+Math.sin(p*Math.PI)*.25;cat.rotation.y=-.5+p*Math.PI*2});save();checkAch()}
+  else if(t==='bart'){S.st.bart=(S.st.bart||0)+1;bartFace('happy');bartSay(pickA(BL.talk),3000);setTimeout(()=>bartFace('n'),2000);tween(.5,p=>{B.head.rotation.x=Math.sin(p*Math.PI*2)*.15});save();checkAch()}
   else if(t==='tree'){const k=today();if(S.gift[k]){msg('Ya abriste el regalo de hoy. Volvé mañana.');return}S.gift[k]=1;S.st.gifts=(S.st.gifts||0)+1;S.coins+=50;SND.coin();SND.tro();toast('<b>¡Regalo de Navidad! +$50</b>','msg');const y0=xtree.position.y;tween(.5,p=>{xtree.position.y=y0+Math.sin(p*Math.PI)*.15;xtree.rotation.y=p*Math.PI*2});save();renderTop();checkAch()}
   else if(t==='radio'){ac();mus.s++;if(mus.s>=SONGS.length)mus.s=-1;mus.next=0;S.st.dj++;radio.getObjectByName('led').material.color.set(mus.s<0?'#331111':'#ff3b3b');msg(mus.s<0?'Radio apagada.':'Radio: '+SONGS[mus.s].n+(S.snd?'':' (activá el sonido)'));save();checkAch()}
   else if(t==='neon'){setNight(!S.night);S.st.night++;save();checkAch()}
@@ -1383,8 +1656,10 @@ function lightsFor(n){hemi.intensity=n?.18:.55;key.intensity=n?.2:.9;warm.intens
 /* ================= CÁMARA Y LOOP ================= */
 function resize(){const w=innerWidth,h=innerHeight;R3.setSize(w,h,false);cam.aspect=w/h;
   const hh=Math.atan(Math.tan(THREE.MathUtils.degToRad(cam.fov/2))*cam.aspect);const D=Math.max(4.4,2.15/Math.tan(hh)-2.1);
-  const portrait=cam.aspect<1;cam.position.set(0,portrait?2.55:2.45,D);cam.userData.look=new V3(0,portrait?1.4:1.3,-.5);cam.lookAt(cam.userData.look);cam.updateProjectionMatrix();
-  if(cust){cust.position.x=custX()}}
+  const portrait=cam.aspect<1;cam.position.set(0,portrait?2.55:2.45,D);cam.userData.look=new V3(0,portrait?1.4:1.42,-.5);cam.lookAt(cam.userData.look);cam.updateProjectionMatrix();
+  if(cust){cust.position.x=custX()}
+  BHOME.x=Math.min(1.75,(cam.position.z-BHOME.z)*Math.tan(hh)*.78);if(!G.lock)bart.position.x=BHOME.x;
+  if(typeof layoutShelf==='function'&&cam.userData.per!==perRow()){cam.userData.per=perRow();layoutShelf(false)}}
 addEventListener('resize',()=>{resize();placeFloat()});
 let last=performance.now(),clock=0;
 function loop(now){
@@ -1394,6 +1669,9 @@ function loop(now){
   const blink=(clock%4)<.12;cat.userData.eyes.forEach(e=>e.scale.y=blink?.05:.3);
   neon.material.opacity=S.night?(Math.random()<.02?.4:1):.85;
   if(cust)cust.rotation.z=Math.sin(clock*1.5)*.02;
+  B.torso.scale.set(1,1+Math.sin(clock*2)*.012,1);
+  updateLabels();
+  if(bubEl.style.display==='block'){tmpV.set(bart.position.x,bart.position.y+2.3,bart.position.z).project(cam);bubEl.style.left=Math.max(110,Math.min(innerWidth-110,(tmpV.x+1)/2*innerWidth))+'px';bubEl.style.top=Math.max(60,(1-tmpV.y)/2*innerHeight)+'px'}
   const disco=themeG.getObjectByName('disco');if(disco)disco.rotation.y+=dt*.8;party.forEach((l,k)=>{l.color.setHSL((clock*.25+k/3)%1,1,.55);l.position.x=Math.sin(clock*1.3+k*2)*2.2});
   if(snow){const a=snow.geometry.attributes.position;for(let k=0;k<a.count;k++){let y=a.array[k*3+1]-dt*.35;if(y<0)y=4.5;a.array[k*3+1]=y;a.array[k*3]+=Math.sin(clock+k)*.0015}a.needsUpdate=true}
   if(garland.length){const f=Math.floor(clock*2);garland.forEach(b=>b.material.color.copy(b.userData.c).multiplyScalar((f+b.userData.k)%3?1:.2))}

@@ -10,3 +10,7 @@ Juego de bartender todo en 3D, hecho con three.js. Elegís el vaso, servís ingr
 - 75 trofeos hasta el Platino
 
 Es un solo archivo: `index.html`. Abrilo en el navegador para jugar.
+
+## Créditos de modelos 3D (CC0, dominio público)
+- Gato: "Free Low-Poly Animals" de Vuena (github.com/Vuena/free-low-poly-animals-cc0)
+- Bartender: personaje humano animado de Quaternius (quaternius.com), copia optimizada del paquete @netforge/asset-library-files
